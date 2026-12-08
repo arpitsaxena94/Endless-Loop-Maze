@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: endless-loop-maze
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /
