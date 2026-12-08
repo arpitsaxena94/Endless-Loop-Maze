@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#08070f"><meta name="description" content="ENDLESS LOOP — The Maze That Remembers. A 3D liminal horror survival adventure.">
+<link rel="manifest" href="manifest.json"><title>ENDLESS LOOP — Ultimate Edition</title>
+<style>
+:root{--bg:#08070f;--panel:#151222;--line:#39304f;--text:#f0eaff;--muted:#a69ab9;--violet:#c5a4ff;--gold:#f2d28c;--red:#ff7d9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#39264c,transparent 48%),var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif;overflow-x:hidden}
+.wrap{max-width:1200px;margin:auto;padding:12px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}.brand{font-size:10px;letter-spacing:2px;color:var(--violet);font-weight:900}.brand b{display:block;color:#fff;font-size:22px;letter-spacing:1px}.chip{border:1px solid #65517c;border-radius:99px;padding:7px 10px;color:var(--gold);font-size:10px}
+.intro,.boardbox,.side{border:1px solid var(--line);border-radius:16px;background:#13101e}.intro{padding:13px 16px;margin-bottom:11px;background:linear-gradient(110deg,#251a36,#171323)}.intro h1{font:500 clamp(22px,4vw,31px)/1.1 Georgia,serif;margin:0 0 5px}.intro p{margin:0;color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:11px}.boardbox,.side{padding:10px;box-shadow:0 18px 50px #0007}.boardhead{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:0 2px 8px}.viewport{width:100%;height:min(67vh,590px);min-height:330px;margin:auto;overflow:hidden;border-radius:9px;background:#030208;position:relative;border:1px solid #665079;box-shadow:inset 0 0 55px #000,0 0 28px #7c4d9b22}
+#view{width:100%;height:100%;display:block;image-rendering:pixelated}.hud{position:absolute;inset:10px 10px auto;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 7px #000;font-size:11px;color:#fff;background:linear-gradient(90deg,#08050bc9,#08050b66);border:1px solid #ffffff22;border-radius:8px;padding:7px 9px;backdrop-filter:blur(4px)}.crosshair{position:absolute;left:50%;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);opacity:.7;pointer-events:none}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#eadfff}.crosshair:before{width:1px;height:13px;left:6px}.crosshair:after{height:1px;width:13px;top:6px}.scare{position:absolute;inset:0;display:grid;place-items:center;background:#5b001d00;color:#ff294f;font:900 clamp(40px,12vw,110px)/1 Georgia,serif;letter-spacing:8px;text-shadow:0 0 18px #ff003c,0 0 55px #ff003c;opacity:0;pointer-events:none;z-index:4}.scare.active{animation:scareFlash .75s ease-out}@keyframes scareFlash{0%{opacity:0;background:#69001dcc;transform:scale(1.12)}18%{opacity:1;background:#28000dbb;transform:scale(1)}55%{opacity:.85;background:#10000888}100%{opacity:0;background:#0000}}
+.side h3{margin:0 0 6px}.side p{margin:0 0 10px;color:var(--muted);font-size:12px}.stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #39304f;font-size:12px}.stat b{color:var(--gold)}.msg{border:1px solid #493b61;background:#211a30;padding:9px;border-radius:10px;color:#e3d8f5;font-size:12px;min-height:55px;margin-top:10px}
+.buttons{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}.btn{position:relative;z-index:7;pointer-events:auto;touch-action:manipulation;border:0;border-radius:10px;padding:9px 11px;background:linear-gradient(110deg,#d4b1ff,#f2d28c);color:#21162e;font-weight:900;cursor:pointer}.btn.alt{background:#29213a;border:1px solid #57486e;color:#f0eaff}.btn:disabled{opacity:.4}
+.section{margin-top:12px;border-top:1px solid #39304f;padding-top:9px}.section h4{margin:0 0 6px;color:var(--violet);font-size:11px;letter-spacing:1px;text-transform:uppercase}.inventory{display:flex;gap:5px;flex-wrap:wrap}.item{background:#2b223b;border:1px solid #55446b;border-radius:7px;padding:5px 7px;font-size:10px;color:#f5eaff}.foot{font-size:10px;color:#897d9e;margin-top:10px}
+.controls{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,40px);gap:5px;justify-content:center;margin:9px auto 0}.controls button{border:1px solid #57486e;background:#29213a;color:#fff;border-radius:9px;font-size:18px;touch-action:none;pointer-events:auto;position:relative;z-index:2;cursor:pointer}.controls .up{grid-column:2}.controls .left{grid-column:1;grid-row:2}.controls .down{grid-column:2;grid-row:2}.controls .right{grid-column:3;grid-row:2}
+.actions{display:flex;justify-content:center;gap:7px;margin-top:6px}.actions button{background:#332642;color:#f4eaff;border:1px solid #66517c;border-radius:8px;padding:8px 12px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:2;cursor:pointer}
+.overlay{display:none;position:fixed;inset:0;background:#05030cf2;z-index:20;pointer-events:auto;place-items:center;padding:18px}.overlay.show{display:grid}.dialog{width:min(460px,100%);background:#211a30;border:1px solid #80649e;border-radius:18px;padding:23px;text-align:center;max-height:90vh;overflow:auto}.dialog .big{font-size:45px}.dialog h2{font:500 28px Georgia,serif;margin:5px}.dialog p{color:var(--muted)}.menuList{display:grid;gap:8px;margin-top:15px}.menuList button{width:100%;padding:12px}.small{font-size:10px;color:var(--muted)}.bar{height:6px;background:#392c49;border-radius:10px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#c5a4ff,#f2d28c);width:100%}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.side{order:2}.wrap{padding:8px}.viewport{height:55vh;min-height:300px}.boardbox{padding:7px}.intro{padding:11px}.head{margin-bottom:8px}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.side h3,.side>p,.msg,.buttons,.foot,.section{grid-column:1/-1}}
+</style></head>
+<body><div class="wrap">
+<header class="head"><div class="brand">A LIMINAL SURVIVAL GAME<b>ENDLESS LOOP</b></div><div class="chip">ULTIMATE EDITION · 2D / 3D</div></header>
+<section class="intro"><h1>The exit is never where you left it.</h1><p>Recover five memory shards and a brass key. Hide in the alcoves. Unlock the exit before the thing in the walls finds you.</p></section>
+<div class="layout">
+<section class="boardbox">
+ <div class="boardhead"><span id="levelName">THE CORRIDORS REMEMBER YOU</span><span id="moveTop">STEPS · 0</span></div>
+ <div class="viewport"><canvas id="view" aria-label="3D first-person maze view" tabindex="0"></canvas><div class="hud"><span id="hudLeft">HEALTH ♥♥♥</span><span id="hudRight">SHARDS 0/5</span></div><div class="crosshair"></div><div class="scare" id="scare">RUN</div></div>
+ <div class="controls"><button class="up" data-move="forward">↑</button><button class="left" data-move="left">←</button><button class="down" data-move="back">↓</button><button class="right" data-move="right">→</button></div>
+ <div class="actions"><button id="turnL">↶ Turn</button><button id="interact">◎ Interact / Hide</button><button id="turnR">Turn ↷</button><button id="viewToggle">2D Map</button></div>
+</section>
+<aside class="side">
+ <h3>Loop status</h3><p>Portals fold distant corridors. Something follows the sound of your steps.</p>
+ <div class="stat"><span>Memory shards</span><b id="shardCount">0 / 5</b></div><div class="stat"><span>Loop jumps</span><b id="jumps">0</b></div><div class="stat"><span>Level</span><b id="level">01 / 10</b></div><div class="stat"><span>Exit signal</span><b id="exitState">LOCKED</b></div><div class="stat"><span>Brass key</span><b id="keyState">MISSING</b></div><div class="stat"><span>Hiding</span><b id="hideState">NO</b></div><div class="stat"><span>Monster distance</span><b id="threat">UNKNOWN</b></div>
+ <div class="msg" id="message">You wake in a corridor you do not remember entering. Somewhere, a door is breathing.</div>
+ <div class="buttons"><button class="btn" id="restartBtn">Restart level</button><button class="btn alt" id="hintBtn">Whisper</button><button class="btn alt" id="saveBtn">Save</button><button class="btn alt" id="soundBtn">Sound: <span id="soundLabel">ON</span></button></div>
+ <div class="section"><h4>Inventory</h4><div class="inventory" id="inventory"><span class="item">Empty</span></div></div>
+ <div class="section"><h4>Vital signs</h4><div class="small">Health</div><div class="bar"><i id="healthBar"></i></div><div class="small" style="margin-top:7px">Flashlight battery</div><div class="bar"><i id="batteryBar"></i></div></div>
+ <div class="foot">Desktop: WASD move · ← → turn · E hide/interact. Find the brass key and five shards. Hide in marked alcoves when hunted. Mobile: directional pad and turn buttons.</div>
+</aside></div></div>
+<div class="overlay show" id="start"><div class="dialog"><div class="big">◉</div><div class="brand">A MAZE THAT REMEMBERS</div><h2>ENDLESS LOOP</h2><p>Ten levels. One shifting maze. A presence that learns your path.</p><div class="menuList"><button class="btn" id="newGameBtn">Begin new journey</button><button class="btn alt" id="continueBtn">Continue saved game</button><button class="btn alt" id="installBtn">Install app</button></div><p class="small">Headphones recommended. Sound can be muted at any time.</p></div></div>
+<div class="overlay" id="modal"><div class="dialog"><div class="big" id="modalIcon">✦</div><div class="brand" id="modalTag">MEMORY RESTORED</div><h2 id="modalTitle">A forgotten room</h2><p id="modalText"></p><button class="btn" id="modalBtn">Continue</button></div></div>
+<script>
+const N=21, canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+let viewMode='3d',map=[],player={x:1.5,y:1.5,a:0},shards=[],portals=[],hideSpots=[],keyItem={x:17,y:17},hasKey=false,isHiding=false,scareCooldown=0,shardGlow=0,exit={x:19.5,y:19.5},monster={x:17.5,y:17.5,active:true},got=new Set(),inventory=[],steps=0,jumpCount=0,level=1,health=100,battery=100,won=false,started=false,soundOn=true,audio=null,last=0,portalCooldown=0,storySeen=new Set(),ending='';
+const stories=[
+ ["You wake in a corridor you do not remember entering.","The walls carry scratches at shoulder height. None of them are yours.","A voice behind the plaster whispers your name. You do not answer."],
+ ["The second corridor smells of rain. There is no sky above you.","A note reads: THE MAZE IS BUILT FROM WHAT YOU FORGOT.","Something has started walking when you stop."],
+ ["You find a room with wallpaper from a childhood home you cannot place.","The shadow has learned the shape of your footsteps.","A door opens onto the same room. The loop is tightening."],
+ ["A memory returns: you came here looking for someone.","The portals are not exits. They are the maze rearranging its thoughts.","The creature pauses beside a wall and listens."],
+ ["The walls pulse faintly, like a sleeping animal.","A torn page says: FIVE PIECES MAKE A WAY OUT.","You remember a hand letting go of yours."],
+ ["The corridors are narrower now. The light bends toward the floor.","The creature no longer needs to see you.","A familiar voice calls from the wrong direction."],
+ ["You discover your own handwriting on a locked door.","The maze repeats the same symbols in a different order.","You are closer to the truth than the exit."],
+ ["The shadow flickers as if remembering another body.","A final note: THE DOOR OPENS BOTH WAYS.","The maze is afraid of what waits outside."],
+ ["Every portal now leads toward the centre.","You remember the person you came to find.","The creature is no longer chasing. It is guiding."],
+ ["The last corridor is silent. Even your footsteps have stopped echoing.","The maze gives back one final memory.","You understand: the way out was never the way back."]
+];
+const $=id=>document.getElementById(id), rand=n=>Math.floor(Math.random()*n);
+function say(t){$('message').textContent=t}
+function audioBeep(freq=180,dur=.12,type='sine'){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}}
+function generate(){map=Array.from({length:N},()=>Array(N).fill(1));let stack=[[1,1]];map[1][1]=0;let dirs=[[0,-2],[2,0],[0,2],[-2,0]];
+ while(stack.length){let [x,y]=stack.at(-1),opts=[];for(let [dx,dy] of dirs){let nx=x+dx,ny=y+dy;if(nx>0&&ny>0&&nx<N-1&&ny<N-1&&map[ny][nx]===1)opts.push([nx,ny,dx,dy])}if(!opts.length){stack.pop();continue}let [nx,ny,dx,dy]=opts[rand(opts.length)];map[y+dy/2][x+dx/2]=0;map[ny][nx]=0;stack.push([nx,ny])}
+ for(let i=0;i<30+level*2;i++){let x=1+rand(N-2),y=1+rand(N-2);if(map[y][x]){let a=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(map[y+dy]?.[x+dx]===0)a++;if(a>=2)map[y][x]=0}}
+ for(let [x,y] of [[19,19],[19,18],[18,19],[19,20],[20,19]])map[y][x]=0;
+ let cells=[];for(let y=2;y<19;y++)for(let x=2;x<19;x++)if(!map[y][x])cells.push({x,y});
+ shards=[];let used=[{x:1,y:1},{x:19,y:19}];while(shards.length<5&&cells.length){let best=0,score=-1;for(let i=0;i<cells.length;i++){let p=cells[i],s=Math.min(...used.map(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)));if(s>score){best=i;score=s}}let p=cells.splice(best,1)[0];shards.push(p);used.push(p)}
+ portals=[];let candidates=cells.filter(p=>p.x>3&&p.y>3&&Math.abs(p.x-1)+Math.abs(p.y-1)>7);while(portals.length<3&&candidates.length){let p=candidates.splice(rand(candidates.length),1)[0];if(portals.every(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>6))portals.push(p)}
+ player={x:1.5,y:1.5,a:0};got=new Set();steps=0;jumpCount=0;portalCooldown=0;won=false;monster={x:17.5,y:17.5,active:true};health=100;battery=100;hasKey=false;isHiding=false;scareCooldown=0;
+ // Place a brass key and three hiding alcoves on reachable floor tiles.
+ let free=[];for(let y=2;y<19;y++)for(let x=2;x<19;x++)if(map[y][x]===0)free.push({x,y});
+ const farFrom=(p,arr,min)=>arr.every(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>=min);
+ keyItem=free.find(p=>farFrom(p,[{x:1,y:1},{x:19,y:19},...shards],5))||{x:17,y:17};
+ hideSpots=[];let pool=free.filter(p=>farFrom(p,[{x:1,y:1},{x:19,y:19},keyItem,...shards],3));
+ while(hideSpots.length<3&&pool.length){let idx=rand(pool.length),p=pool.splice(idx,1)[0];if(farFrom(p,hideSpots,5))hideSpots.push(p)}
+ 
+}
+function startGame(load){$('start').classList.remove('show');started=true;if(load&&loadGame()){say('The saved corridor returns. The maze remembers.')}else{level=1;inventory=[];storySeen.clear();generate();say(stories[0][0]);}resize();update();requestAnimationFrame(loop)}
+function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(320,Math.floor(r.width*d));canvas.height=Math.max(240,Math.floor(r.height*d))}
+window.addEventListener('resize',resize);
+function wallAt(x,y){return !map[Math.floor(y)]||map[Math.floor(y)][Math.floor(x)]!==0}
+function cast(angle){let sin=Math.sin(angle),cos=Math.cos(angle),dist=0,hit=0,side=0;while(dist<22){dist+=.025;let x=player.x+cos*dist,y=player.y+sin*dist;if(wallAt(x,y)){hit=1;side=Math.abs((x-Math.floor(x))-.5)>Math.abs((y-Math.floor(y))-.5)?0:1;break}}return {dist,side,hit}}
+function render3D(){
+ if(!canvas.width)return;
+ const w=canvas.width,h=canvas.height;
+ let sky=ctx.createLinearGradient(0,0,0,h/2);sky.addColorStop(0,'#080711');sky.addColorStop(.62,'#21152d');sky.addColorStop(1,'#51364b');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h/2);
+ let floor=ctx.createLinearGradient(0,h/2,0,h);floor.addColorStop(0,'#302238');floor.addColorStop(1,'#050409');ctx.fillStyle=floor;ctx.fillRect(0,h/2,w,h/2);
+ // Floor perspective seams create depth even on small screens.
+ ctx.strokeStyle='#c69bff13';ctx.lineWidth=1;
+ for(let i=1;i<12;i++){let yy=h/2+(i/12)*(h/2);ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}
+ let z=[];
+ for(let x=0;x<w;x+=2){
+   let a=player.a+(x/w-.5)*Math.PI*.39,c=cast(a),d=c.dist*Math.cos(a-player.a),height=Math.min(h*1.8,h/(d+.08));
+   let shade=Math.max(16,164-d*8-(c.side?31:0));
+   ctx.fillStyle=`rgb(${shade*.53},${shade*.39},${shade*.68})`;ctx.fillRect(x,(h-height)/2,2.2,height);
+   // Repeating wall seams and damp streaks.
+   if(height>18){ctx.fillStyle='#09061055';let stripe=(Math.floor(x/2)%7===0);if(stripe)ctx.fillRect(x,(h-height)/2,1,height);
+     if((Math.floor(x/2)%19)===0){ctx.fillStyle='#d2a9ff18';ctx.fillRect(x+1,(h-height)/2+height*.12,1,Math.max(2,height*.25))}}
+   z.push({x,d});
+ }
+ function project(x,y,size){let dx=x-player.x,dy=y-player.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang< -Math.PI)ang+=Math.PI*2;if(Math.abs(ang)>.95||dist<.12)return null;let sx=w/2+Math.tan(ang)*w*.95,scale=Math.min(h*.78,h/(dist+.1)*size),col=Math.max(0,Math.min(z.length-1,Math.floor(sx/2))),wall=z[col];if(wall&&dist>wall.d+.35)return null;return {sx,sy:h/2,scale,dist}}
+ function glowSprite(x,y,glyph,color,size){let q=project(x,y,size);if(!q)return;ctx.save();ctx.font=`${q.scale}px serif`;ctx.textAlign='center';ctx.shadowColor=color;ctx.shadowBlur=25;ctx.fillStyle=color;ctx.fillText(glyph,q.sx,q.sy+q.scale*.34);ctx.restore()}
+ portals.forEach(p=>glowSprite(p.x+.5,p.y+.5,'◎','#b66aff',.82));
+ shards.forEach((p,i)=>{if(!got.has(i))glowSprite(p.x+.5,p.y+.5,'✦','#ffe5a3',.72)});
+ hideSpots.forEach(p=>glowSprite(p.x+.5,p.y+.5,'▥','#8dd9d1',.72));
+ if(!hasKey)glowSprite(keyItem.x+.5,keyItem.y+.5,'⚿','#ffd45c',.78);
+ // Exit door is drawn as a heavy locked gate in the distance.
+ glowSprite(19.5,19.5,hasKey&&got.size===5?'✧':'▥',hasKey&&got.size===5?'#83ffca':'#ff6e91',1.35);
+ if(monster.active){
+   let q=project(monster.x,monster.y,1.45);
+   if(q){
+     let s=q.scale,x=q.sx,y=q.sy;
+     ctx.save();ctx.translate(x,y);ctx.shadowColor='#ff174f';ctx.shadowBlur=30;
+     // Long-limbed shadow creature silhouette.
+     ctx.fillStyle='#09050d';ctx.beginPath();ctx.ellipse(0,-s*.12,s*.19,s*.38,0,0,Math.PI*2);ctx.fill();
+     ctx.beginPath();ctx.arc(0,-s*.53,s*.16,0,Math.PI*2);ctx.fill();
+     ctx.strokeStyle='#08040b';ctx.lineWidth=Math.max(4,s*.085);ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(-s*.12,-s*.22);ctx.lineTo(-s*.32,s*.18);ctx.moveTo(s*.12,-s*.22);ctx.lineTo(s*.34,s*.14);ctx.moveTo(-s*.08,s*.15);ctx.lineTo(-s*.17,s*.52);ctx.moveTo(s*.08,s*.15);ctx.lineTo(s*.2,s*.52);ctx.stroke();
+     ctx.shadowBlur=13;ctx.fillStyle='#ff315f';ctx.beginPath();ctx.ellipse(-s*.055,-s*.55,s*.025,s*.045,0,0,Math.PI*2);ctx.ellipse(s*.055,-s*.55,s*.025,s*.045,0,0,Math.PI*2);ctx.fill();
+     ctx.restore();
+   }
+ }
+ // A held breath dims the world while hidden; flashlight cone and vignette.
+ let g=ctx.createRadialGradient(w/2,h/2,20,w/2,h/2,w*.7);g.addColorStop(0,isHiding?'#00000088':'#0000');g.addColorStop(1,`rgba(0,0,0,${.67+(100-battery)/300})`);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ if(battery<=0){ctx.fillStyle='#0009';ctx.fillRect(0,0,w,h)}
+ if(isHiding){ctx.fillStyle='#02010799';ctx.fillRect(0,0,w,h);ctx.fillStyle='#b7a2c8';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('HIDDEN — HOLD YOUR BREATH',w/2,h-24)}
+}
+function render2D(){
+ if(!canvas.width)return;
+ const w=canvas.width,h=canvas.height,cell=Math.min(w/N,h/N),ox=(w-cell*N)/2,oy=(h-cell*N)/2;
+ ctx.fillStyle='#08060e';ctx.fillRect(0,0,w,h);
+ // soft atmospheric background
+ ctx.fillStyle='#151020';ctx.fillRect(ox,oy,cell*N,cell*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   ctx.fillStyle=map[y][x]?'#392d49':'#171323';
+   ctx.fillRect(ox+x*cell,oy+y*cell,cell-1,cell-1);
+ }
+ // portal markers, key, hiding alcoves and collectibles
+ for(const p of hideSpots){ctx.fillStyle='#69cfc4';ctx.fillRect(ox+(p.x+.2)*cell,oy+(p.y+.2)*cell,cell*.6,cell*.6)}
+ if(!hasKey){ctx.fillStyle='#ffd45c';ctx.font=`${cell*.7}px serif`;ctx.textAlign='center';ctx.fillText('⚿',ox+(keyItem.x+.5)*cell,oy+(keyItem.y+.75)*cell)}
+ for(const p of portals){ctx.fillStyle='#a85dff';ctx.beginPath();ctx.arc(ox+(p.x+.5)*cell,oy+(p.y+.5)*cell,cell*.27,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e2baff';ctx.lineWidth=2;ctx.stroke()}
+ shards.forEach((p,i)=>{if(!got.has(i)){ctx.fillStyle='#f2d28c';ctx.font=`${cell*.55}px serif`;ctx.textAlign='center';ctx.fillText('✦',ox+(p.x+.5)*cell,oy+(p.y+.7)*cell)}});
+ ctx.fillStyle=(got.size===5&&hasKey)?'#65e6bd':'#ff6e91';ctx.fillRect(ox+19*cell+cell*.2,oy+19*cell+cell*.2,cell*.6,cell*.6);
+ if(monster.active){ctx.fillStyle='#ff6f91';ctx.beginPath();ctx.arc(ox+monster.x*cell,oy+monster.y*cell,cell*.32,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(ox+monster.x*cell-cell*.12,oy+monster.y*cell-cell*.08,cell*.08,cell*.08);ctx.fillRect(ox+monster.x*cell+cell*.05,oy+monster.y*cell-cell*.08,cell*.08,cell*.08)}
+ // player and facing indicator
+ const px=ox+player.x*cell,py=oy+player.y*cell;
+ ctx.save();ctx.translate(px,py);ctx.rotate(player.a);ctx.fillStyle='#d7b8ff';ctx.shadowColor='#c5a4ff';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,cell*.3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(cell*.55,0);ctx.lineTo(cell*.05,-cell*.17);ctx.lineTo(cell*.05,cell*.17);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.fillStyle='#f0eaff';ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText('TOP-DOWN MAP · 2D',12,20);
+}
+function render(){if(viewMode==='2d')render2D();else render3D()}
+
+function loop(t){if(!started)return;let dt=Math.min(.05,(t-last)/1000||0);last=t;if(!won){battery=Math.max(0,battery-dt*.65);updateMonster(dt);render();updateBars()}requestAnimationFrame(loop)}
+function canMove(x,y){let r=.18;return !wallAt(x-r,y-r)&&!wallAt(x+r,y-r)&&!wallAt(x-r,y+r)&&!wallAt(x+r,y+r)}
+function moveForward(amount){if(!started||won||isHiding)return;let nx=player.x+Math.cos(player.a)*amount,ny=player.y+Math.sin(player.a)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;audioBeep(90,.04,'triangle');checkTile()}else say('A wall. You hear something breathing on the other side.');}
+function strafe(amount){if(isHiding)return;let nx=player.x+Math.cos(player.a+Math.PI/2)*amount,ny=player.y+Math.sin(player.a+Math.PI/2)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;checkTile()}}
+function turn(a){player.a+=a}
+function checkTile(){
+ let x=Math.floor(player.x),y=Math.floor(player.y);
+ let i=shards.findIndex((p,i)=>p.x===x&&p.y===y&&!got.has(i));
+ if(i>=0){got.add(i);inventory.push('Memory shard '+got.size);say('Memory shard recovered. A forgotten part of the maze returns.');audioBeep(660,.3,'sine')}
+ if(!hasKey&&keyItem.x===x&&keyItem.y===y){hasKey=true;inventory.push('Brass key');say('BRASS KEY FOUND. The exit lock begins to glow.');audioBeep(820,.28,'triangle')}
+ let pi=portals.findIndex(p=>p.x===x&&p.y===y);
+ if(pi>=0&&portalCooldown<=0){let dest=portals[(pi+1)%portals.length];player.x=dest.x+.5;player.y=dest.y+.5;jumpCount++;portalCooldown=1.2;say('THE LOOP FOLDS. One ring becomes another.');audioBeep(120,.5,'sawtooth')}
+ if(portalCooldown>0)portalCooldown=Math.max(0,portalCooldown-.18);
+ if(x===19&&y===19){if(got.size===5&&hasKey){finishLevel()}else say(!hasKey?'The exit is sealed. Find the brass key.':'The exit needs all five memory shards.')}
+}
+function updateMonster(dt){
+ if(!monster.active)return;
+ let dx=player.x-monster.x,dy=player.y-monster.y,d=Math.hypot(dx,dy);
+ $('threat').textContent=isHiding?'SEARCHING':d.toFixed(1)+' m';
+ if(isHiding){if(d<1.5&&Math.random()<.018)say('Its feet stop outside your hiding place. Do not move.');return}
+ if(d<9){
+   let speed=(d<4?1.05:.62)+level*.045,nx=monster.x+dx/(d||1)*dt*speed,ny=monster.y+dy/(d||1)*dt*speed;
+   if(canMove(nx,ny)){monster.x=nx;monster.y=ny}
+ }
+ if(d<3.1&&scareCooldown<=0){scareCooldown=5;$('scare').textContent=d<1.5?'IT FOUND YOU':'RUN';$('scare').classList.remove('active');void $('scare').offsetWidth;$('scare').classList.add('active');audioBeep(48,.42,'sawtooth')}
+ scareCooldown=Math.max(0,scareCooldown-dt);
+ if(d<.68){health-=dt*24;if(health<=0){health=0;monster.active=false;showModal('☠','THE MAZE CLAIMS YOU','The shadow caught your scent. Your journey ends here.','Try again',()=>{restartLevel();$('modal').classList.remove('show')})}}
+}
+function interact(){
+ if(isHiding){isHiding=false;say('You leave the hiding alcove. The corridor is listening.');$('hideState').textContent='NO';return}
+ let spot=hideSpots.find(p=>Math.hypot(player.x-(p.x+.5),player.y-(p.y+.5))<1.05);
+ if(spot){isHiding=true;say('You slip into the dark alcove. Stay still until it passes.');$('hideState').textContent='YES';audioBeep(70,.2,'sine');return}
+ let k=Math.hypot(player.x-(keyItem.x+.5),player.y-(keyItem.y+.5));
+ say(k<1.3&&!hasKey?'A brass key glints on the floor. Move closer to collect it.':'The corridor answers with a distant knock. Look for a teal hiding alcove and a golden key.'); 
+}
+function finishLevel(){won=true;let s=stories[level-1];showModal('🚪','MEMORY RESTORED',s[2]+' The exit opens.','Next level',()=>{if(level>=10){ending=got.size>=5?'hope':'loop';showEnding()}else{level++;generate();say(stories[level-1][0]);$('modal').classList.remove('show');update();saveGame()}});audioBeep(520,.5)}
+function showEnding(){let title=ending==='hope'?'THE OUTSIDE IS REAL':'THE LOOP CONTINUES';let text=ending==='hope'?'You carried every memory into the light and kept your strength. For the first time, the corridor has no echo.':'You reached the last room, but the maze took too much from you. Somewhere, another door is opening.';showModal('✧',title,text,'Play again',()=>{level=1;inventory=[];generate();$('modal').classList.remove('show');won=false;update()})}
+function showModal(icon,title,txt,button,fn){$('modalIcon').textContent=icon;$('modalTag').textContent='ENDLESS LOOP';$('modalTitle').textContent=title;$('modalText').textContent=txt;$('modalBtn').textContent=button;$('modalBtn').onclick=fn;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+function restartLevel(){generate();say('The corridor resets. The maze remembers what you did.');update()}
+function showHint(){say(got.size<5?'Whisper: memory shards glow in distant branches. Keep moving, and listen for the hum.':'Whisper: the exit waits in the far south-east. Do not trust the straight path.')}
+function update(){ $('moveTop').textContent='STEPS · '+steps;$('shardCount').textContent=got.size+' / 5';$('jumps').textContent=jumpCount;$('level').textContent=String(level).padStart(2,'0')+' / 10';$('exitState').textContent=(got.size===5&&hasKey)?'UNLOCKED':'LOCKED';$('exitState').style.color=(got.size===5&&hasKey)?'#aaffdf':'#ff9bb0';$('keyState').textContent=hasKey?'FOUND':'MISSING';$('hideState').textContent=isHiding?'YES':'NO';$('hudLeft').textContent='HEALTH '+('♥'.repeat(Math.ceil(health/34)));$('hudRight').textContent='SHARDS '+got.size+'/5';$('inventory').innerHTML=inventory.length?inventory.map(x=>'<span class="item">'+x+'</span>').join(''):'<span class="item">Empty</span>';$('levelName').textContent='LEVEL '+String(level).padStart(2,'0')+' · THE CORRIDORS REMEMBER';updateBars()}
+function updateBars(){$('healthBar').style.width=health+'%';$('batteryBar').style.width=battery+'%';$('healthBar').style.background=health<35?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)';$('batteryBar').style.background=battery<20?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)'}
+function saveGame(){let data={level,map,player,got:[...got],inventory,steps,jumpCount,health,battery,hasKey,keyItem,hideSpots,storySeen:[...storySeen]};localStorage.setItem('endlessLoopSave',JSON.stringify(data));say('Journey saved on this device.');}
+function loadGame(){try{let d=JSON.parse(localStorage.getItem('endlessLoopSave'));if(!d)return false;level=d.level||1;inventory=d.inventory||[];generate();map=d.map||map;player=d.player||player;got=new Set(d.got||[]);steps=d.steps||0;jumpCount=d.jumpCount||0;health=d.health||100;battery=d.battery||100;hasKey=!!d.hasKey;keyItem=d.keyItem||keyItem;hideSpots=d.hideSpots||hideSpots;update();return true}catch(e){return false}}
+function toggleSound(){soundOn=!soundOn;$('soundLabel').textContent=soundOn?'ON':'OFF';if(soundOn)audioBeep(440,.1)}
+function installApp(){if(window.deferredPrompt){window.deferredPrompt.prompt();window.deferredPrompt.userChoice.then(()=>window.deferredPrompt=null)}else say('Install option appears in your browser menu: Add to Home Screen / Install app.')}
+let keys={};document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='e')interact();if(k==='escape')saveGame()});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function keyLoop(){if(started&&!won){if(keys.w||keys.arrowup)moveForward(keys.shift?-.075:.045);if(keys.s||keys.arrowdown)moveForward(-.04);if(keys.a)strafe(-.045);if(keys.d)strafe(.045);if(keys.arrowleft)turn(-.045);if(keys.arrowright)turn(.045)}requestAnimationFrame(keyLoop)}keyLoop();
+function bindTap(id, fn){const el=$(id);if(!el)return;el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn()});}
+function doMove(direction){
+ if(direction==='forward')moveForward(.55);
+ else if(direction==='back')moveForward(-.5);
+ else if(direction==='left')strafe(-.5);
+ else if(direction==='right')strafe(.5);
+}
+document.querySelectorAll('[data-move]').forEach(b=>{
+ const act=e=>{e.preventDefault();doMove(b.dataset.move)};
+ b.addEventListener('pointerdown',act,{passive:false});
+ b.addEventListener('click',e=>e.preventDefault());
+});
+bindTap('turnL',()=>turn(-Math.PI/8));
+bindTap('turnR',()=>turn(Math.PI/8));
+bindTap('viewToggle',()=>{viewMode=viewMode==='3d'?'2d':'3d';$('viewToggle').textContent=viewMode==='3d'?'2D Map':'3D View';say(viewMode==='2d'?'Top-down map view enabled.':'First-person view restored.');render()});
+bindTap('interact',interact);
+bindTap('restartBtn',restartLevel);
+bindTap('hintBtn',showHint);
+bindTap('saveBtn',saveGame);
+bindTap('soundBtn',toggleSound);
+bindTap('newGameBtn',()=>startGame(false));
+bindTap('continueBtn',()=>startGame(true));
+bindTap('installBtn',installApp);
+
+window.deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.deferredPrompt=e});
+if('serviceWorker'in navigator && location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+resize();
+</script></body></html>

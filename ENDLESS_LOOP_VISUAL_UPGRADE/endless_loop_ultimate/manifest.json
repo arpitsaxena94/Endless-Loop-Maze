@@ -1,0 +1,17 @@
+{
+  "name": "ENDLESS LOOP \u2014 The Maze That Remembers",
+  "short_name": "ENDLESS LOOP",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08070f",
+  "theme_color": "#08070f",
+  "description": "A 3D liminal horror survival adventure.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
