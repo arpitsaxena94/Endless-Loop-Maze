@@ -36,7 +36,9 @@
     .side{display:block;max-height:72svh;overflow:auto}
   }
   button{ -webkit-tap-highlight-color:transparent; }
-  </style></head>
+  
+.store-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;text-align:left}.store-card{border:1px solid #66517c;border-radius:14px;padding:14px;background:linear-gradient(145deg,#302341,#171220)}.store-card .price{font:500 26px Georgia,serif;color:var(--gold);margin:8px 0}.store-card ul{padding-left:17px;color:var(--muted);font-size:12px;min-height:58px}.store-card .btn{width:100%}.store-note{font-size:11px!important;border:1px solid #66517c;border-radius:10px;padding:10px;background:#171220}.store-status{min-height:34px;color:#d9c9f2;font-size:12px;margin-top:9px}@media(max-width:520px){.store-grid{grid-template-columns:1fr}.store-card ul{min-height:0}}.account-form input,#accountOverlay input{display:block;width:100%;margin:9px 0;padding:12px;border:1px solid #66517c;border-radius:10px;background:#100d18;color:#f0eaff;font:inherit;outline:none}#accountOverlay input:focus{border-color:#c5a4ff;box-shadow:0 0 0 2px #c5a4ff33}#accountOverlay [hidden]{display:none!important}
+#adminOpenBtn{display:none}#adminOverlay .dialog{max-width:760px;width:min(94vw,760px);max-height:88vh;overflow:auto;text-align:left}.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.admin-stat{padding:14px;border:1px solid #8d78aa55;border-radius:12px;background:#171321}.admin-stat b{display:block;font-size:1.6rem;color:#f2d28c}.admin-stat span{font-size:.75rem;color:#c7b8d8}.admin-list{max-height:240px;overflow:auto;font-size:.85rem}.admin-row{padding:9px 4px;border-bottom:1px solid #ffffff18;overflow-wrap:anywhere}.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#adminOverlay input,#adminOverlay textarea{width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid #88759d;background:#100d18;color:white}#adminStatus{min-height:24px;color:#d8c6f2}</style></head>
 <body><div class="wrap">
 <header class="head"><div class="brand">A LIMINAL SURVIVAL GAME<b>ENDLESS LOOP</b></div><div class="chip">ULTIMATE EDITION · 2D / 3D</div></header>
 <section class="intro"><h1>The exit is never where you left it.</h1><p>Recover five memory shards and a brass key. Hide in the alcoves. Unlock the exit before the thing in the walls finds you.</p></section>
@@ -51,13 +53,16 @@
  <h3>Loop status</h3><p>Portals fold distant corridors. Something follows the sound of your steps.</p>
  <div class="stat"><span>Memory shards</span><b id="shardCount">0 / 5</b></div><div class="stat"><span>Loop jumps</span><b id="jumps">0</b></div><div class="stat"><span>Level</span><b id="level">01 / 10</b></div><div class="stat"><span>Exit signal</span><b id="exitState">LOCKED</b></div><div class="stat"><span>Brass key</span><b id="keyState">MISSING</b></div><div class="stat"><span>Hiding</span><b id="hideState">NO</b></div><div class="stat"><span>Monster distance</span><b id="threat">UNKNOWN</b></div>
  <div class="msg" id="message">You wake in a corridor you do not remember entering. Somewhere, a door is breathing.</div>
- <div class="buttons"><button class="btn" id="restartBtn">Restart level</button><button class="btn alt" id="hintBtn">Whisper</button><button class="btn alt" id="saveBtn">Save</button><button class="btn alt" id="soundBtn">Sound: <span id="soundLabel">ON</span></button></div>
+ <div class="buttons"><button class="btn" id="restartBtn">Restart level</button><button class="btn alt" id="hintBtn">Whisper</button><button class="btn alt" id="storeBtn">✦ Store</button><button class="btn alt" id="accountBtn">♙ Account</button><button class="btn alt" id="saveBtn">Save</button><button class="btn alt" id="soundBtn">Sound: <span id="soundLabel">ON</span></button></div>
  <div class="section"><h4>Inventory</h4><div class="inventory" id="inventory"><span class="item">Empty</span></div></div>
  <div class="section"><h4>Vital signs</h4><div class="small">Health</div><div class="bar"><i id="healthBar"></i></div><div class="small" style="margin-top:7px">Flashlight battery</div><div class="bar"><i id="batteryBar"></i></div></div>
  <div class="foot">Desktop: WASD move · ← → turn · E hide/interact. Find the brass key and five shards. Hide in marked alcoves when hunted. Mobile: directional pad and turn buttons.</div>
 </aside></div></div>
 <div class="overlay show" id="start"><div class="dialog"><div class="big">◉</div><div class="brand">A MAZE THAT REMEMBERS</div><h2>ENDLESS LOOP</h2><p>Ten levels. One shifting maze. A presence that learns your path.</p><div class="menuList"><button class="btn" id="newGameBtn">Begin new journey</button><button class="btn alt" id="continueBtn">Continue saved game</button><button class="btn alt" id="installBtn">Install app</button></div><p class="small">Headphones recommended. Sound can be muted at any time.</p></div></div>
-<div class="overlay" id="modal"><div class="dialog"><div class="big" id="modalIcon">✦</div><div class="brand" id="modalTag">MEMORY RESTORED</div><h2 id="modalTitle">A forgotten room</h2><p id="modalText"></p><button class="btn" id="modalBtn">Continue</button></div></div>
+
+<div class="overlay" id="storeOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="storeTitle"><div class="brand">ENDLESS LOOP · EXTRAS</div><h2 id="storeTitle">The Memory Vault</h2><p>Optional upgrades. The core maze remains playable for free.</p><div class="store-grid"><article class="store-card"><div class="brand">ONE-TIME UNLOCK</div><h3>Premium Edition</h3><div class="price">₹149</div><ul><li>Ad-free experience</li><li>Exclusive visual themes</li><li>Support future chapters</li></ul><button class="btn" data-store-action="premium">Preview premium</button></article><article class="store-card"><div class="brand">HINT BUNDLE</div><h3>10 Whisper Hints</h3><div class="price">₹39</div><ul><li>Ten optional hint credits</li><li>For difficult maze runs</li><li>Credits sync after billing setup</li></ul><button class="btn alt" data-store-action="hints">Preview hint pack</button></article></div><p class="store-note">Preview only — payments are not active. Android purchases will use Google Play Billing. Web checkout will be enabled only after payment and tax compliance checks.</p><div class="store-status" id="storeStatus" role="status" aria-live="polite">No purchase has been made.</div><div class="buttons"><button class="btn alt" id="restoreBtn">Restore purchases</button><button class="btn" id="closeStoreBtn">Back to maze</button></div></div></div>
+<div class="overlay" id="accountOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="brand">ENDLESS LOOP · PLAYER CLOUD</div><h2 id="accountTitle">Player account</h2><p id="accountMessage">Sign in to sync your maze progress across devices. You can still play offline without an account.</p><div id="accountSignedOut"><input id="accountName" type="text" maxlength="48" placeholder="Display name (for new account)" autocomplete="nickname"><input id="accountEmail" type="email" placeholder="Email address" autocomplete="email"><input id="accountPassword" type="password" minlength="10" maxlength="128" placeholder="Password (minimum 10 characters)" autocomplete="current-password"><div class="buttons"><button class="btn" id="loginAccountBtn">Sign in</button><button class="btn alt" id="registerAccountBtn">Create account</button></div></div><div id="accountSignedIn" hidden><p id="accountPlayerLabel"></p><p class="small">Your saved progress is linked to this account.</p><div class="buttons"><button class="btn alt" id="syncAccountBtn">Sync progress now</button><button class="btn alt" id="logoutAccountBtn">Sign out</button></div><button class="btn" id="adminOpenBtn" type="button">Owner Admin Dashboard</button></div><div class="store-status" id="accountStatus" role="status" aria-live="polite"></div><div class="buttons"><button class="btn alt" id="closeAccountBtn">Back to maze</button></div><p class="small">Use a unique password. Password reset email is not enabled yet.</p></div></div>
+<div class="overlay" id="adminOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="brand">ENDLESS LOOP · OWNER CONSOLE</div><h2 id="adminTitle">Admin dashboard</h2><p class="small">Restricted to the database-authorised owner account.</p><div class="admin-actions"><button class="btn alt" id="adminRefreshBtn">Refresh stats</button><button class="btn alt" id="adminPlayersBtn">Players</button><button class="btn alt" id="adminProductsBtn">Products</button></div><div class="admin-grid" id="adminStats"></div><h3 id="adminListTitle">Management</h3><div class="admin-list" id="adminList"></div><h3>Publish announcement</h3><input id="adminAnnouncementTitle" maxlength="120" placeholder="Announcement title"><textarea id="adminAnnouncementBody" maxlength="2000" rows="3" placeholder="Message to players"></textarea><button class="btn" id="adminPublishBtn">Publish announcement</button><p id="adminStatus" role="status" aria-live="polite"></p><button class="btn alt" id="adminCloseBtn">Close dashboard</button></div></div><div class="overlay" id="modal"><div class="dialog"><div class="big" id="modalIcon">✦</div><div class="brand" id="modalTag">MEMORY RESTORED</div><h2 id="modalTitle">A forgotten room</h2><p id="modalText"></p><button class="btn" id="modalBtn">Continue</button></div></div>
 <script>
 const N=21, canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
 let viewMode='3d',map=[],player={x:1.5,y:1.5,a:0},shards=[],portals=[],hideSpots=[],keyItem={x:17,y:17},hasKey=false,isHiding=false,scareCooldown=0,shardGlow=0,exit={x:19.5,y:19.5},monster={x:17.5,y:17.5,active:true},got=new Set(),inventory=[],steps=0,jumpCount=0,level=1,health=100,battery=100,won=false,started=false,soundOn=true,audio=null,last=0,portalCooldown=0,storySeen=new Set(),ending='';
@@ -74,6 +79,74 @@ const stories=[
  ["The last corridor is silent. Even your footsteps have stopped echoing.","The maze gives back one final memory.","You understand: the way out was never the way back."]
 ];
 const $=id=>document.getElementById(id), rand=n=>Math.floor(Math.random()*n);
+const API_BASE='https://endless-loop-maze-v2-api.onrender.com';
+let accountSession=null,cloudSyncBusy=false;
+function getAccountSession(){try{return JSON.parse(localStorage.getItem('endlessLoopAccount')||'null')}catch(e){return null}}
+function setAccountSession(s){accountSession=s;localStorage.setItem('endlessLoopAccount',JSON.stringify(s));updateAccountUI()}
+function clearAccountSession(){accountSession=null;localStorage.removeItem('endlessLoopAccount');updateAccountUI()}
+function updateAccountUI(){accountSession=accountSession||getAccountSession();const signed=!!(accountSession&&accountSession.refreshToken);$('accountSignedOut').hidden=signed;$('accountSignedIn').hidden=!signed;$('accountPlayerLabel').textContent=signed?(accountSession.player.displayName||accountSession.player.email):'';$('accountBtn').textContent=signed?'♙ '+(accountSession.player.displayName||'Account'):'♙ Account'}
+async function apiRequest(path,options={},withAuth=true,retried=false){
+ const headers={'Content-Type':'application/json',...(options.headers||{})};
+ if(withAuth){accountSession=accountSession||getAccountSession();if(accountSession?.accessToken)headers.Authorization='Bearer '+accountSession.accessToken}
+ let response=await fetch(API_BASE+path,{...options,headers});
+ if(response.status===401&&withAuth&&!retried&&accountSession?.refreshToken){
+   const rr=await fetch(API_BASE+'/v1/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:accountSession.refreshToken})});
+   if(rr.ok){const next=await rr.json();setAccountSession(next);return apiRequest(path,options,withAuth,true)}
+   clearAccountSession();
+ }
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Request failed. Please try again.');
+ return data;
+}
+async function submitAccount(mode){
+ const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ const body={email,password};
+ if(mode==='register')body.displayName=$('accountName').value.trim();
+ $('accountStatus').textContent=mode==='login'?'Signing in…':'Creating account…';
+ try{
+   const data=await apiRequest('/v1/auth/'+(mode==='login'?'login':'register'),{method:'POST',body:JSON.stringify(body)},false);
+   setAccountSession(data);
+   $('accountPassword').value='';
+   $('accountStatus').textContent='Signed in. Checking cloud progress…';
+   await syncCloudProgress();
+ }catch(error){$('accountStatus').textContent=error.message}
+}
+async function syncCloudProgress(){
+ if(!getAccountSession()||cloudSyncBusy)return;
+ cloudSyncBusy=true;
+ try{
+   const remote=await apiRequest('/v1/player/save');
+   let local=null;try{local=JSON.parse(localStorage.getItem('endlessLoopSave')||'null')}catch(e){}
+   const remoteSave=remote.save;
+   const remoteStamp=Number(remoteSave?.savedAt||Date.parse(remote.updatedAt||'')||0);
+   const localStamp=Number(local?.savedAt||0);
+   if(remoteSave&&remoteStamp>localStamp){
+     localStorage.setItem('endlessLoopSave',JSON.stringify(remoteSave));
+     if(started){loadGame();say('Cloud progress restored on this device.')}
+     $('accountStatus').textContent='Latest cloud progress restored.';
+   }else if(local){
+     const saved=await apiRequest('/v1/player/save',{method:'PUT',body:JSON.stringify({save:local})});
+     $('accountStatus').textContent='Progress synced to cloud · revision '+saved.revision+'.';
+   }else if(remoteSave){
+     localStorage.setItem('endlessLoopSave',JSON.stringify(remoteSave));
+     $('accountStatus').textContent='Cloud progress restored.';
+   }else{$('accountStatus').textContent='Account ready. Your next save will sync automatically.'}
+ }catch(error){$('accountStatus').textContent='Cloud sync unavailable: '+error.message}
+ finally{cloudSyncBusy=false}
+}
+function scheduleCloudSync(){if(!getAccountSession())return;clearTimeout(window.mazeCloudSyncTimer);window.mazeCloudSyncTimer=setTimeout(syncCloudProgress,900)}
+async function signOutAccount(){try{const s=getAccountSession();if(s?.refreshToken)await apiRequest('/v1/auth/logout',{method:'POST',body:JSON.stringify({refreshToken:s.refreshToken})},false)}catch(e){}clearAccountSession();$('accountStatus').textContent='Signed out. Your local game save remains on this device.'}
+function openAccount(){accountSession=getAccountSession();updateAccountUI();$('accountOverlay').classList.add('show');$('accountOverlay').setAttribute('aria-hidden','false');$('accountStatus').textContent=accountSession?'Account connected.':'Offline play is always available.'}
+function closeAccount(){$('accountOverlay').classList.remove('show');$('accountOverlay').setAttribute('aria-hidden','true')}
+
+function updateAccountUI(){accountSession=accountSession||getAccountSession();const signed=!!(accountSession&&accountSession.refreshToken);$('accountSignedOut').hidden=signed;$('accountSignedIn').hidden=!signed;$('accountPlayerLabel').textContent=signed?(accountSession.player.displayName||accountSession.player.email):'';$('accountBtn').textContent=signed?'♙ '+(accountSession.player.displayName||'Account'):'♙ Account';$('adminOpenBtn').style.display=signed&&accountSession.player.role==='admin'?'inline-block':'none'}
+function openAdmin(){if(getAccountSession()?.player?.role!=='admin')return;$('adminOverlay').classList.add('show');$('adminOverlay').setAttribute('aria-hidden','false');loadAdminOverview()}
+function closeAdmin(){$('adminOverlay').classList.remove('show');$('adminOverlay').setAttribute('aria-hidden','true')}
+function escapeAdmin(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+async function loadAdminOverview(){try{$('adminStatus').textContent='Loading…';const d=await apiRequest('/v1/admin/overview');$('adminStats').innerHTML=[['Players',d.players.total],['New · 7 days',d.players.new_7d],['Cloud saves',d.cloudSaves],['Products',d.products.active+'/'+d.products.total],['Announcements',d.announcements.active+'/'+d.announcements.total]].map(([k,v])=>'<div class="admin-stat"><b>'+v+'</b><span>'+k+'</span></div>').join('');$('adminStatus').textContent='Dashboard refreshed.'}catch(e){$('adminStatus').textContent=e.message}}
+async function loadAdminPlayers(){try{const d=await apiRequest('/v1/admin/players');$('adminListTitle').textContent='Player accounts';$('adminList').innerHTML=d.players.map(p=>'<div class="admin-row"><b>'+escapeAdmin(p.display_name||p.email)+'</b><br>'+escapeAdmin(p.email)+' · '+escapeAdmin(p.role)+'<br><small>'+new Date(p.created_at).toLocaleDateString()+'</small></div>').join('')||'No players yet.';$('adminStatus').textContent='Loaded '+d.players.length+' players.'}catch(e){$('adminStatus').textContent=e.message}}
+async function loadAdminProducts(){try{const d=await apiRequest('/v1/admin/products');$('adminListTitle').textContent='Store products';$('adminList').innerHTML=d.products.map(p=>'<div class="admin-row"><b>'+escapeAdmin(p.title)+'</b><br>'+escapeAdmin(p.currency)+' '+(p.price_minor/100).toFixed(2)+' · '+(p.active?'Active':'Inactive')+'</div>').join('')||'No products configured.';$('adminStatus').textContent='Billing integration pending.'}catch(e){$('adminStatus').textContent=e.message}}
+async function publishAdminAnnouncement(){try{const title=$('adminAnnouncementTitle').value.trim(),body=$('adminAnnouncementBody').value.trim();await apiRequest('/v1/admin/announcements',{method:'POST',body:JSON.stringify({title,body})});$('adminAnnouncementTitle').value='';$('adminAnnouncementBody').value='';$('adminStatus').textContent='Announcement published.';loadAdminOverview()}catch(e){$('adminStatus').textContent=e.message}}
 function say(t){$('message').textContent=t}
 function audioBeep(freq=180,dur=.12,type='sine'){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}}
 function generate(){map=Array.from({length:N},()=>Array(N).fill(1));let stack=[[1,1]];map[1][1]=0;let dirs=[[0,-2],[2,0],[0,2],[-2,0]];
@@ -206,11 +279,16 @@ function finishLevel(){won=true;let s=stories[level-1];showModal('🚪','MEMORY 
 function showEnding(){let title=ending==='hope'?'THE OUTSIDE IS REAL':'THE LOOP CONTINUES';let text=ending==='hope'?'You carried every memory into the light and kept your strength. For the first time, the corridor has no echo.':'You reached the last room, but the maze took too much from you. Somewhere, another door is opening.';showModal('✧',title,text,'Play again',()=>{level=1;inventory=[];generate();$('modal').classList.remove('show');won=false;update()})}
 function showModal(icon,title,txt,button,fn){$('modalIcon').textContent=icon;$('modalTag').textContent='ENDLESS LOOP';$('modalTitle').textContent=title;$('modalText').textContent=txt;$('modalBtn').textContent=button;$('modalBtn').onclick=fn;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
+function openStore(){const el=$('storeOverlay');el.classList.add('show');el.setAttribute('aria-hidden','false');$('storeStatus').textContent='Preview mode: checkout is not connected yet.'}
+function closeStore(){const el=$('storeOverlay');el.classList.remove('show');el.setAttribute('aria-hidden','true')}
+function storePreview(kind){$('storeStatus').textContent=kind==='premium'?'Premium Edition selected. No charge made — Google Play Billing is not connected yet.':'10 Hint Pack selected. No charge made — billing and hint-credit delivery are not connected yet.'}
+function restorePurchases(){ $('storeStatus').textContent='No store account is connected, so there are no purchases to restore yet.' }
+
 function restartLevel(){generate();say('The corridor resets. The maze remembers what you did.');update()}
 function showHint(){say(got.size<5?'Whisper: memory shards glow in distant branches. Keep moving, and listen for the hum.':'Whisper: the exit waits in the far south-east. Do not trust the straight path.')}
 function update(){ $('moveTop').textContent='STEPS · '+steps;$('shardCount').textContent=got.size+' / 5';$('jumps').textContent=jumpCount;$('level').textContent=String(level).padStart(2,'0')+' / 10';$('exitState').textContent=(got.size===5&&hasKey)?'UNLOCKED':'LOCKED';$('exitState').style.color=(got.size===5&&hasKey)?'#aaffdf':'#ff9bb0';$('keyState').textContent=hasKey?'FOUND':'MISSING';$('hideState').textContent=isHiding?'YES':'NO';$('hudLeft').textContent='HEALTH '+('♥'.repeat(Math.ceil(health/34)));$('hudRight').textContent='SHARDS '+got.size+'/5';$('inventory').innerHTML=inventory.length?inventory.map(x=>'<span class="item">'+x+'</span>').join(''):'<span class="item">Empty</span>';$('levelName').textContent='LEVEL '+String(level).padStart(2,'0')+' · THE CORRIDORS REMEMBER';updateBars()}
 function updateBars(){$('healthBar').style.width=health+'%';$('batteryBar').style.width=battery+'%';$('healthBar').style.background=health<35?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)';$('batteryBar').style.background=battery<20?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)'}
-function saveGame(){let data={level,map,player,got:[...got],inventory,steps,jumpCount,health,battery,hasKey,keyItem,hideSpots,storySeen:[...storySeen]};localStorage.setItem('endlessLoopSave',JSON.stringify(data));say('Journey saved on this device.');}
+function saveGame(){let data={level,map,player,got:[...got],inventory,steps,jumpCount,health,battery,hasKey,keyItem,hideSpots,storySeen:[...storySeen],savedAt:Date.now()};localStorage.setItem('endlessLoopSave',JSON.stringify(data));say(getAccountSession()?'Journey saved. Cloud sync queued.':'Journey saved on this device.');scheduleCloudSync();}
 function loadGame(){try{let d=JSON.parse(localStorage.getItem('endlessLoopSave'));if(!d)return false;level=d.level||1;inventory=d.inventory||[];generate();map=d.map||map;player=d.player||player;got=new Set(d.got||[]);steps=d.steps||0;jumpCount=d.jumpCount||0;health=d.health||100;battery=d.battery||100;hasKey=!!d.hasKey;keyItem=d.keyItem||keyItem;hideSpots=d.hideSpots||hideSpots;update();return true}catch(e){return false}}
 function toggleSound(){soundOn=!soundOn;$('soundLabel').textContent=soundOn?'ON':'OFF';if(soundOn)audioBeep(440,.1)}
 function installApp(){if(window.deferredPrompt){window.deferredPrompt.prompt();window.deferredPrompt.userChoice.then(()=>window.deferredPrompt=null)}else say('Install option appears in your browser menu: Add to Home Screen / Install app.')}
@@ -234,6 +312,18 @@ bindTap('viewToggle',()=>{viewMode=viewMode==='3d'?'2d':'3d';$('viewToggle').tex
 bindTap('interact',interact);
 bindTap('restartBtn',restartLevel);
 bindTap('hintBtn',showHint);
+bindTap('storeBtn',openStore);
+bindTap('accountBtn',openAccount);
+bindTap('closeAccountBtn',closeAccount);
+bindTap('adminOpenBtn',openAdmin);bindTap('adminCloseBtn',closeAdmin);bindTap('adminRefreshBtn',loadAdminOverview);bindTap('adminPlayersBtn',loadAdminPlayers);bindTap('adminProductsBtn',loadAdminProducts);bindTap('adminPublishBtn',publishAdminAnnouncement);
+bindTap('loginAccountBtn',()=>submitAccount('login'));
+bindTap('registerAccountBtn',()=>submitAccount('register'));
+bindTap('syncAccountBtn',syncCloudProgress);
+bindTap('logoutAccountBtn',signOutAccount);
+
+bindTap('closeStoreBtn',closeStore);
+bindTap('restoreBtn',restorePurchases);
+document.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));
 bindTap('saveBtn',saveGame);
 bindTap('soundBtn',toggleSound);
 bindTap('newGameBtn',()=>startGame(false));
@@ -242,5 +332,6 @@ bindTap('installBtn',installApp);
 
 window.deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.deferredPrompt=e});
 if('serviceWorker'in navigator && location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+accountSession=getAccountSession();updateAccountUI();
 resize();
 </script></body></html>

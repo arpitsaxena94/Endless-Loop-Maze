@@ -1,0 +1,55 @@
+name: Android APK with launcher icon
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/icon.svg'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/capacitor.config.json'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/index.html'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/manifest.json'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/sw.js'
+      - '.github/workflows/android-launcher-icon.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Prepare Capacitor web assets
+        run: npm run web:prepare
+      - name: Generate Android project if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+      - name: Generate launcher icons and sync Capacitor
+        run: |
+          npm run assets:prepare
+          npx capacitor-assets generate --android
+          npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: endless-loop-maze-v1.0.1-icon-fixed-apk
+          path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,87 @@
+name: Build Endless Loop Windows EXE (V1 + V2)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
+      - '.github/workflows/windows-exe.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build ${{ matrix.label }} Windows EXE
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: V1
+            ref: staging
+            version: 1.0.0
+          - label: V2
+            ref: main
+            version: 2.0.0
+    steps:
+      - name: Checkout selected version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json
+      - name: Prepare Electron wrapper
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate
+        shell: pwsh
+        run: |
+          @'
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280, height: 820, minWidth: 360, minHeight: 600,
+              autoHideMenuBar: true,
+              backgroundColor: '#08070f',
+              webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+            });
+            win.loadFile(path.join(__dirname, 'index.html'));
+          }
+          app.whenReady().then(() => {
+            createWindow();
+            app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+          });
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+          '@ | Set-Content -Encoding utf8 main.cjs
+          @'
+          {
+            "name": "endless-loop-maze",
+            "version": "${{ matrix.version }}",
+            "description": "ENDLESS LOOP — The Maze That Remembers",
+            "main": "main.cjs",
+            "private": true,
+            "scripts": { "dist": "electron-builder --win nsis" },
+            "devDependencies": { "electron": "^37.2.6", "electron-builder": "^26.0.12" },
+            "build": {
+              "appId": "com.arpit.endlessloop",
+              "productName": "Endless Loop Maze ${{ matrix.label }}",
+              "directories": { "output": "dist" },
+              "files": ["index.html", "manifest.json", "sw.js", "icon.svg", "main.cjs"],
+              "win": { "target": ["nsis"], "artifactName": "Endless-Loop-Maze-${{ matrix.label }}-${{ matrix.version }}-Setup.${ext}" },
+              "nsis": { "oneClick": true, "perMachine": false, "allowToChangeInstallationDirectory": false }
+            }
+          }
+          '@ | Set-Content -Encoding utf8 package.json
+      - name: Install and build installer
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate
+        run: |
+          npm install
+          npm run dist
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: endless-loop-maze-${{ matrix.label }}-windows-exe
+          path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

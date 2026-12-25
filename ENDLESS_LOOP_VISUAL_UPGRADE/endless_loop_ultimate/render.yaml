@@ -6,3 +6,21 @@ services:
     dockerContext: .
     plan: free
     healthCheckPath: /
+
+  - type: web
+    name: endless-loop-maze-api
+    runtime: node
+    rootDir: ./api
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGINS
+        sync: false
+      - key: NODE_ENV
+        value: production

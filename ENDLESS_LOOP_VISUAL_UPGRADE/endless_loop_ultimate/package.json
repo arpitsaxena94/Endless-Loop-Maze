@@ -1,14 +1,15 @@
 {
   "name": "endless-loop-maze",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "ENDLESS LOOP — The Maze That Remembers",
   "scripts": {
-    "android:sync": "npx cap sync android",
+    "android:sync": "npm run web:prepare && npm run assets:prepare && npx capacitor-assets generate --android && npx cap sync android",
     "android:open": "npx cap open android",
     "test": "playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "android:build": "cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "web:prepare": "node scripts/prepare-web.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

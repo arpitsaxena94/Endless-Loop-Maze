@@ -1,0 +1,33 @@
+name: V2 Client CI
+
+on:
+  push:
+    branches: [main, feature/v2-cloud-auth-api]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/index.html'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/tests/**'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/scripts/**'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json'
+      - '.github/workflows/v2-client-ci.yml'
+  pull_request:
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/index.html'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/tests/**'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/scripts/**'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json'
+      - '.github/workflows/v2-client-ci.yml'
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

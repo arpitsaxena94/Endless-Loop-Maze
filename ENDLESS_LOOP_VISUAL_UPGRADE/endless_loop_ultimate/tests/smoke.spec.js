@@ -73,3 +73,49 @@ test('PWA manifest is available and declares the app identity', async ({ page, r
   expect(manifest.name).toMatch(/Endless Loop/i);
   expect(manifest.icons.length).toBeGreaterThan(0);
 });
+
+
+test('V2 store opens with clearly marked preview-only offers', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#storeBtn').click();
+  await expect(page.locator('#storeOverlay')).toBeVisible();
+  await expect(page.locator('#storeTitle')).toHaveText('The Memory Vault');
+  await expect(page.locator('#storeOverlay')).toContainText('payments are not active');
+  await expect(page.locator('#storeOverlay')).toContainText('₹149');
+  await expect(page.locator('#storeOverlay')).toContainText('₹39');
+});
+
+test('V2 store preview never charges and restore explains billing is not connected', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#storeBtn').click();
+  await page.locator('[data-store-action="premium"]').click();
+  await expect(page.locator('#storeStatus')).toContainText('No charge made');
+  await page.locator('#restoreBtn').click();
+  await expect(page.locator('#storeStatus')).toContainText('no purchases to restore');
+  await page.locator('#closeStoreBtn').click();
+  await expect(page.locator('#storeOverlay')).toBeHidden();
+});
+
+
+test('V2 player account overlay opens without blocking offline play', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#accountBtn').click();
+  await expect(page.locator('#accountOverlay')).toBeVisible();
+  await expect(page.locator('#accountSignedOut')).toBeVisible();
+  await expect(page.locator('#accountEmail')).toHaveAttribute('type', 'email');
+  await expect(page.locator('#accountPassword')).toHaveAttribute('minlength', '10');
+  await page.locator('#closeAccountBtn').click();
+  await expect(page.locator('#accountOverlay')).toBeHidden();
+  await expect(page.locator('#view')).toBeVisible();
+});
+
+test('V2 local save records a timestamp for cloud conflict resolution', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#saveBtn').click();
+  const savedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('endlessLoopSave')).savedAt);
+  expect(savedAt).toBeGreaterThan(0);
+});
