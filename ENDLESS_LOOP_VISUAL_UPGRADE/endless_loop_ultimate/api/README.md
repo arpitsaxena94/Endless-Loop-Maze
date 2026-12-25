@@ -9,7 +9,9 @@ Separate API for player accounts and cloud saves. The existing game client and V
 - Authenticated cloud save read/write (64 KB maximum, JSON object only).
 - Public announcements endpoint.
 - Rate-limited account endpoints, Helmet headers and explicit CORS allow-list.
-- PostgreSQL schema for players, saves, sessions, announcements and inactive-by-default store products.
+- PostgreSQL schema for players, saves, sessions, announcements, payment ledger and server-controlled entitlements.
+- Razorpay test-mode checkout API with server-side order creation, captured-payment verification, signed webhook processing and idempotent entitlement grants.
+- Player entitlement lookup for purchase restoration.
 
 ## Required environment
 - DATABASE_URL: Neon PostgreSQL connection string (keep private).
@@ -36,5 +38,17 @@ The service runs the idempotent schema on startup.
 
 ## Not yet enabled
 No admin account is created by public signup. Admin routes, password-reset email delivery,
-checkout, Play Billing verification and client-side cloud-sync integration are later milestones.
+Live checkout remains deliberately disabled. Razorpay test credentials and webhook secret must be configured in Render before testing; catalogue products remain inactive until pricing is approved. The game UI now opens the account-based Razorpay checkout flow when configured.
 Store catalogue entries remain inactive and cannot accept payments.
+
+## Razorpay test-mode setup
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in the Render API service environment. Keep `RAZORPAY_LIVE_ENABLED` unset. Configure the webhook endpoint at `/v1/payments/razorpay/webhook` for `payment.captured`.
+
+Payment endpoints:
+- `GET /v1/payments/razorpay/status`
+- `POST /v1/payments/razorpay/orders` — authenticated
+- `POST /v1/payments/razorpay/verify` — authenticated
+- `POST /v1/payments/razorpay/webhook` — signed webhook
+- `GET /v1/player/entitlements` — authenticated
+
+Products are seeded inactive. Do not activate them or enable live payments until the owner approves final pricing and confirms applicable tax/compliance requirements. A successful checkout is not trusted until the backend confirms the captured payment with Razorpay.
