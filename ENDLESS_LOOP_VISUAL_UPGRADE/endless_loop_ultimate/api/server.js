@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import crypto from 'node:crypto';
 import { verifyPlayPurchase } from './google-play.js';
+import { createRazorpayOrder, verifyRazorpaySignature, fetchRazorpayPayment } from './razorpay.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +78,86 @@ export function createApp(pool) {
     if (req.player?.role !== 'admin') return res.status(403).json({ error: 'Admin access required.' });
     return next();
   };
+
+
+  // Razorpay web checkout: server-created orders, provider-side capture check, and idempotent grants.
+  app.post('/v1/billing/razorpay/order', requireAuth, asyncRoute(async (req, res) => {
+    const productId = String(req.body?.productId || '');
+    const products = {
+      premium_lifetime: { amount: 14900, kind: 'premium' },
+      whisper_hints_10: { amount: 3900, kind: 'hints', credits: 10 }
+    };
+    const product = products[productId];
+    if (!product) return res.status(400).json({ error: 'Unknown store product.' });
+    const receipt = 'elm_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    const order = await createRazorpayOrder({
+      amount: product.amount, receipt,
+      notes: { player_id: req.player.id, product_id: productId }
+    });
+    await pool.query(
+      "INSERT INTO maze_razorpay_orders(player_id,product_id,razorpay_order_id,amount_minor,currency) VALUES($1,$2,$3,$4,'INR')",
+      [req.player.id, productId, order.id, order.amount]);
+    res.status(201).json({ keyId: order.keyId, orderId: order.id, amount: order.amount, currency: order.currency, productId });
+  }));
+
+  app.post('/v1/billing/razorpay/verify', requireAuth, asyncRoute(async (req, res) => {
+    const orderId = String(req.body?.razorpay_order_id || '');
+    const paymentId = String(req.body?.razorpay_payment_id || '');
+    const signature = String(req.body?.razorpay_signature || '');
+    if (!/^order_[A-Za-z0-9]+$/.test(orderId) || !/^pay_[A-Za-z0-9]+$/.test(paymentId) ||
+        !verifyRazorpaySignature({ orderId, paymentId, signature })) {
+      return res.status(400).json({ error: 'Payment signature is invalid.' });
+    }
+    const orderResult = await pool.query(
+      "SELECT player_id,product_id,amount_minor,currency,status FROM maze_razorpay_orders WHERE razorpay_order_id=$1",
+      [orderId]);
+    const order = orderResult.rows[0];
+    if (!order || order.player_id !== req.player.id) return res.status(404).json({ error: 'Payment order not found for this account.' });
+    if (order.status === 'paid') {
+      const ent = await pool.query('SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1',[req.player.id]);
+      return res.json({ ok: true, alreadyRecorded: true, premium: ent.rows[0].premium_entitled, hintCredits: ent.rows[0].hint_credits });
+    }
+    const payment = await fetchRazorpayPayment(paymentId);
+    if (payment.order_id !== orderId || payment.status !== 'captured' ||
+        Number(payment.amount) !== Number(order.amount_minor) || payment.currency !== order.currency) {
+      return res.status(409).json({ error: 'Razorpay has not confirmed the captured payment for this order.' });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query(
+        'SELECT player_id,product_id,amount_minor,currency,status FROM maze_razorpay_orders WHERE razorpay_order_id=$1 FOR UPDATE',
+        [orderId]);
+      const current = locked.rows[0];
+      if (!current || current.player_id !== req.player.id) throw new Error('Payment order ownership changed.');
+      if (current.status !== 'paid') {
+        await client.query(
+          'INSERT INTO maze_razorpay_payments(player_id,product_id,razorpay_order_id,razorpay_payment_id,amount_minor,currency) VALUES($1,$2,$3,$4,$5,$6)',
+          [req.player.id,current.product_id,orderId,paymentId,current.amount_minor,current.currency]);
+        if (current.product_id === 'premium_lifetime') {
+          await client.query('UPDATE maze_players SET premium_entitled=TRUE,updated_at=NOW() WHERE id=$1',[req.player.id]);
+        } else {
+          await client.query('UPDATE maze_players SET hint_credits=hint_credits+10,updated_at=NOW() WHERE id=$1',[req.player.id]);
+        }
+        await client.query("UPDATE maze_razorpay_orders SET status='paid',paid_at=NOW() WHERE razorpay_order_id=$1",[orderId]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      if (error.code === '23505') return res.status(409).json({ error: 'This payment has already been processed.' });
+      throw error;
+    } finally { client.release(); }
+    const ent = await pool.query('SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1',[req.player.id]);
+    res.json({ ok: true, premium: ent.rows[0].premium_entitled, hintCredits: ent.rows[0].hint_credits });
+  }));
+
+  app.get('/v1/admin/revenue', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const [razorpay, play] = await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS transactions, COALESCE(SUM(amount_minor),0)::bigint AS amount_minor FROM maze_razorpay_payments"),
+      pool.query("SELECT COUNT(*)::int AS transactions, COUNT(*) FILTER (WHERE product_id='premium_lifetime')::int AS premium_sales, COUNT(*) FILTER (WHERE product_id='whisper_hints_10')::int AS hint_sales FROM maze_play_purchases")
+    ]);
+    res.json({ currency: 'INR', razorpay: razorpay.rows[0], googlePlay: play.rows[0] });
+  }));
 
   app.post('/v1/auth/register', authLimiter, asyncRoute(async (req, res) => {
     const email = normalizeEmail(req.body?.email);
