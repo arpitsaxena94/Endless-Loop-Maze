@@ -27,9 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Prepare Capacitor web assets
-        run: |
-          mkdir -p www
-          cp index.html manifest.json sw.js www/
+        run: npm run web:prepare
       - name: Generate Android project if missing
         run: |
           if [ ! -d android ]; then
