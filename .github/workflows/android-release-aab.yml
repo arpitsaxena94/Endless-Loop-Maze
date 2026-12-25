@@ -21,16 +21,16 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
-          missing=0
-          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing GitHub Actions secret: ${name/KEYSTORE_B64/ANDROID_KEYSTORE_BASE64}"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Add the four Android signing secrets in GitHub Settings > Secrets and variables > Actions, then rerun this workflow."
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub Actions secrets:$missing"
+            echo "Add them in Settings > Secrets and variables > Actions, then rerun this workflow."
             exit 1
           fi
 
@@ -74,9 +74,13 @@ jobs:
           from pathlib import Path
 
           keystore = Path("android/app/release-upload.keystore")
-          keystore.write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True))
-          if not keystore.is_file() or keystore.stat().st_size < 1024:
-              raise SystemExit("Decoded upload keystore is missing or unexpectedly small")
+          try:
+              decoded = base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True)
+          except Exception as exc:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid Base64") from exc
+          if len(decoded) < 1024:
+              raise SystemExit("Decoded upload keystore is unexpectedly small")
+          keystore.write_bytes(decoded)
 
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
@@ -95,8 +99,9 @@ jobs:
           build_types = source.find("buildTypes {")
           if build_types < 0:
               raise SystemExit("Generated Gradle file has no buildTypes block")
-          build_types_end = matching_brace(source, source.find("{", build_types))
-          block = source[build_types:build_types_end + 1]
+          build_open = source.find("{", build_types)
+          build_end = matching_brace(source, build_open)
+          block = source[build_types:build_end + 1]
           release = block.find("release {")
           if release < 0:
               raise SystemExit("Generated Gradle file has no release build type")
@@ -104,7 +109,7 @@ jobs:
           release_end = matching_brace(block, release_open)
           release_block = block[release:release_end + 1]
           if "signingConfig" not in release_block:
-              release_block = release_block[:-1] + "\n            signingConfig signingConfigs.release\n        }"
+              release_block = release_block[:-1] + "\\n            signingConfig signingConfigs.release\\n        }"
           block = block[:release] + release_block + block[release_end + 1:]
 
           signing = """
@@ -117,8 +122,8 @@ jobs:
                   }
               }
           """
-          source = source[:build_types] + block + source[build_types + len(source[build_types:build_types_end + 1]):]
-          source = source[:build_types] + signing + "\n    " + source[build_types:]
+          source = source[:build_types] + block + source[build_end + 1:]
+          source = source[:build_types] + signing + "\\n    " + source[build_types:]
           gradle.write_text(source)
           print("Release signing configured; secret values were not printed.")
           PY
@@ -130,8 +135,8 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
-          s, n = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "2.0.1"', s, count=1)
+          s, c = re.subn(r"versionCode\\s+\\d+", "versionCode 3", s, count=1)
+          s, n = re.subn(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", 'versionName "2.0.1"', s, count=1)
           if c != 1 or n != 1:
               raise SystemExit("Could not set versionCode/versionName")
           p.write_text(s)
