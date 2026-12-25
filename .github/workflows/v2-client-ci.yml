@@ -2,7 +2,7 @@ name: V2 Client CI
 
 on:
   push:
-    branches: [main, feature/v2-cloud-auth-api]
+    branches: [main, feature/v2-cloud-auth-api, feature/v2-play-billing-api]
     paths:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/index.html'
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/tests/**'
