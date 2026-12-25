@@ -9,16 +9,19 @@
     "test": "playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
     "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
-    "web:prepare": "node scripts/prepare-web.mjs"
+    "web:prepare": "node scripts/prepare-web.mjs && npm run billing:build",
+    "billing:build": "esbuild billing-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=www/billing.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "capacitor-plugin-cdv-purchase": "^13.20.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
     "@playwright/test": "^1.56.1",
     "@capacitor/assets": "^3.0.5",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "esbuild": "^0.27.0"
   }
 }
