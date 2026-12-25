@@ -188,6 +188,29 @@ export function createApp(pool) {
     res.json({ ok: true, revision: Number(result.rows[0].revision), updatedAt: result.rows[0].updated_at });
   }));
 
+  app.get('/v1/player/progression', requireAuth, asyncRoute(async (req, res) => {
+    const result = await pool.query(
+      'SELECT save_data,revision,updated_at FROM maze_player_saves WHERE player_id=$1',
+      [req.player.id]
+    );
+    if (!result.rowCount) return res.json({ progression: null, revision: 0 });
+    const save = result.rows[0].save_data || {};
+    const shards = Array.isArray(save.got) ? save.got.length : 0;
+    res.json({
+      progression: {
+        level: Math.max(1, Math.min(10, Number(save.level) || 1)),
+        steps: Math.max(0, Number(save.steps) || 0),
+        loopJumps: Math.max(0, Number(save.jumpCount) || 0),
+        memoryShards: Math.max(0, Math.min(5, shards)),
+        hasBrassKey: Boolean(save.hasKey),
+        health: Math.max(0, Math.min(100, Number(save.health) || 0)),
+        flashlightBattery: Math.max(0, Math.min(100, Number(save.battery) || 0)),
+        savedAt: result.rows[0].updated_at
+      },
+      revision: Number(result.rows[0].revision)
+    });
+  }));
+
   // Owner/admin endpoints. All routes require a database-assigned admin role.
   app.get('/v1/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
     const [players, saves, products, announcements] = await Promise.all([
