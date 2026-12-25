@@ -22,9 +22,10 @@ async function razorpayRequest(url, options = {}) {
 
 export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
   app.get('/v1/payments/razorpay/status', asyncRoute(async (_req, res) => {
-    const active = await pool.query('SELECT COUNT(*)::int AS count FROM maze_products WHERE active=TRUE AND price_minor>0 AND id = ANY($1::text[])', [[...PRODUCTS]]);
+    const active = await pool.query('SELECT id FROM maze_products WHERE active=TRUE AND price_minor>0 AND id = ANY($1::text[]) ORDER BY id', [[...PRODUCTS]]);
+    const activeProductIds = active.rows.map(row => row.id);
     const liveBlocked = process.env.RAZORPAY_LIVE_ENABLED === 'true';
-    res.json({ configured: configured(), mode: liveBlocked ? 'live-blocked' : 'test', paymentsEnabled: configured() && !liveBlocked && active.rows[0].count > 0, activeProductCount: active.rows[0].count });
+    res.json({ configured: configured(), mode: liveBlocked ? 'live-blocked' : 'test', paymentsEnabled: configured() && !liveBlocked && activeProductIds.length > 0, activeProductCount: activeProductIds.length, activeProductIds });
   }));
 
   app.post('/v1/payments/razorpay/orders', requireAuth, asyncRoute(async (req, res) => {
