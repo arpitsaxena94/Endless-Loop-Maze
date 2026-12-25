@@ -1,0 +1,11 @@
+{
+  "appId": "com.arpit.endlessloop",
+  "appName": "ENDLESS LOOP",
+  "webDir": "ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
