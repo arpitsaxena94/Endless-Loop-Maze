@@ -79,3 +79,18 @@ CREATE TABLE IF NOT EXISTS maze_player_entitlements (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY(player_id,product_id)
 );
+
+
+-- Google Play Billing entitlements (purchase tokens are unique and idempotent).
+ALTER TABLE maze_players ADD COLUMN IF NOT EXISTS premium_entitled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE maze_players ADD COLUMN IF NOT EXISTS hint_credits INTEGER NOT NULL DEFAULT 0 CHECK (hint_credits >= 0);
+CREATE TABLE IF NOT EXISTS maze_play_purchases (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL CHECK (product_id IN ('premium_lifetime','whisper_hints_10')),
+  purchase_token TEXT NOT NULL UNIQUE,
+  order_id TEXT,
+  purchase_time_millis BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS maze_play_purchases_player_idx ON maze_play_purchases(player_id);
