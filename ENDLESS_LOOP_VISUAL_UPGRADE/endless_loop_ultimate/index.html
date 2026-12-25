@@ -36,6 +36,7 @@
     .side{display:block;max-height:72svh;overflow:auto}
   }
   button{ -webkit-tap-highlight-color:transparent; }
+  body.premium-active .intro{border-color:#c9a85d;box-shadow:0 0 22px #d4af3733}body.premium-active .brand{color:#f2d28c}body.premium-active .chip{border-color:#d4af37;color:#ffe7a3}
   
 .store-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;text-align:left}.store-card{border:1px solid #66517c;border-radius:14px;padding:14px;background:linear-gradient(145deg,#302341,#171220)}.store-card .price{font:500 26px Georgia,serif;color:var(--gold);margin:8px 0}.store-card ul{padding-left:17px;color:var(--muted);font-size:12px;min-height:58px}.store-card .btn{width:100%}.store-note{font-size:11px!important;border:1px solid #66517c;border-radius:10px;padding:10px;background:#171220}.store-status{min-height:34px;color:#d9c9f2;font-size:12px;margin-top:9px}@media(max-width:520px){.store-grid{grid-template-columns:1fr}.store-card ul{min-height:0}}.account-form input,#accountOverlay input{display:block;width:100%;margin:9px 0;padding:12px;border:1px solid #66517c;border-radius:10px;background:#100d18;color:#f0eaff;font:inherit;outline:none}#accountOverlay input:focus{border-color:#c5a4ff;box-shadow:0 0 0 2px #c5a4ff33}#accountOverlay [hidden]{display:none!important}
 #adminOpenBtn{display:none}#adminOverlay .dialog{max-width:760px;width:min(94vw,760px);max-height:88vh;overflow:auto;text-align:left}.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.admin-stat{padding:14px;border:1px solid #8d78aa55;border-radius:12px;background:#171321}.admin-stat b{display:block;font-size:1.6rem;color:#f2d28c}.admin-stat span{font-size:.75rem;color:#c7b8d8}.admin-list{max-height:240px;overflow:auto;font-size:.85rem}.admin-row{padding:9px 4px;border-bottom:1px solid #ffffff18;overflow-wrap:anywhere}.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#adminOverlay input,#adminOverlay textarea{width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid #88759d;background:#100d18;color:white}#adminStatus{min-height:24px;color:#d8c6f2}</style></head>
@@ -318,12 +319,24 @@ async function storePreview(kind){
  }catch(error){$('storeStatus').textContent=error.message}
 }
 async function restorePurchases(){if(!getAccountSession()){$('storeStatus').textContent='Sign in to view purchases linked to your account.';return}
- try{const data=await apiRequest('/v1/player/entitlements');const rows=data.entitlements||[];$('storeStatus').textContent=rows.length?'Verified account entitlements: '+rows.map(x=>x.productId.replaceAll('_',' ')+' × '+x.quantity).join(' · '):'No verified purchases are linked to this account yet.'}
- catch(error){$('storeStatus').textContent=error.message}
+ try{
+  const data=await apiRequest('/v1/player/entitlements');const rows=data.entitlements||[];
+  const premium=rows.some(x=>x.productId==='premium_lifetime'&&x.quantity>0);
+  const hints=rows.find(x=>x.productId==='whisper_hints_10')?.quantity||0;
+  document.body.classList.toggle('premium-active',premium);
+  $('storeStatus').textContent=(premium?'✦ Premium Edition active. ':'')+'Whisper Hint credits: '+hints+'. '+(rows.length?'Verified purchases synced to this account.':'No verified purchases are linked to this account yet.');
+ }catch(error){$('storeStatus').textContent=error.message}
 }
 
 function restartLevel(){generate();say('The corridor resets. The maze remembers what you did.');update()}
-function showHint(){say(got.size<5?'Whisper: memory shards glow in distant branches. Keep moving, and listen for the hum.':'Whisper: the exit waits in the far south-east. Do not trust the straight path.')}
+async function showHint(){
+ const base=got.size<5?'Memory shards glow in distant branches. Keep moving, and listen for the hum.':'The exit waits in the far south-east. Do not trust the straight path.';
+ if(!getAccountSession()){say('Whisper: '+base);return}
+ try{
+  const result=await apiRequest('/v1/player/entitlements/consume',{method:'POST',body:JSON.stringify({productId:'whisper_hints_10'})});
+  say('✦ Premium Whisper ('+result.remaining+' credits left): '+(got.size<5?'A shard is likely beyond a branching corridor.':'The south-east route is your best lead.'));
+ }catch(error){say('Whisper: '+base)}
+}
 function update(){ $('moveTop').textContent='STEPS · '+steps;$('shardCount').textContent=got.size+' / 5';$('jumps').textContent=jumpCount;$('level').textContent=String(level).padStart(2,'0')+' / 10';$('exitState').textContent=(got.size===5&&hasKey)?'UNLOCKED':'LOCKED';$('exitState').style.color=(got.size===5&&hasKey)?'#aaffdf':'#ff9bb0';$('keyState').textContent=hasKey?'FOUND':'MISSING';$('hideState').textContent=isHiding?'YES':'NO';$('hudLeft').textContent='HEALTH '+('♥'.repeat(Math.ceil(health/34)));$('hudRight').textContent='SHARDS '+got.size+'/5';$('inventory').innerHTML=inventory.length?inventory.map(x=>'<span class="item">'+x+'</span>').join(''):'<span class="item">Empty</span>';$('levelName').textContent='LEVEL '+String(level).padStart(2,'0')+' · THE CORRIDORS REMEMBER';updateBars()}
 function updateBars(){$('healthBar').style.width=health+'%';$('batteryBar').style.width=battery+'%';$('healthBar').style.background=health<35?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)';$('batteryBar').style.background=battery<20?'#ff7d9a':'linear-gradient(90deg,#c5a4ff,#f2d28c)'}
 function saveGame(){let data={level,map,player,got:[...got],inventory,steps,jumpCount,health,battery,hasKey,keyItem,hideSpots,storySeen:[...storySeen],savedAt:Date.now()};localStorage.setItem('endlessLoopSave',JSON.stringify(data));say(getAccountSession()?'Journey saved. Cloud sync queued.':'Journey saved on this device.');scheduleCloudSync();}
