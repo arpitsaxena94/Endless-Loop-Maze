@@ -1,0 +1,5 @@
+Endless Loop Maze
+Environment: staging
+Candidate version: 1.0.0
+Android versionCode: 1
+Android versionName: 1.0.0

@@ -1,0 +1,27 @@
+name: V2 API CI
+
+on:
+  push:
+    branches: [main, feature/v2-cloud-auth-api]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/api/**'
+      - '.github/workflows/api-ci.yml'
+  pull_request:
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/api/**'
+      - '.github/workflows/api-ci.yml'
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run check
+      - run: npm test

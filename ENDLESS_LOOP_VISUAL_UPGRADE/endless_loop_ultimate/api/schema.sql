@@ -1,0 +1,48 @@
+CREATE TABLE IF NOT EXISTS maze_players (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player','admin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS maze_player_saves (
+  player_id UUID PRIMARY KEY REFERENCES maze_players(id) ON DELETE CASCADE,
+  save_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  revision BIGINT NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT maze_save_object CHECK (jsonb_typeof(save_data) = 'object')
+);
+CREATE TABLE IF NOT EXISTS maze_refresh_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  replaced_by UUID REFERENCES maze_refresh_sessions(id)
+);
+CREATE INDEX IF NOT EXISTS maze_refresh_sessions_player_idx ON maze_refresh_sessions(player_id);
+CREATE INDEX IF NOT EXISTS maze_refresh_sessions_expiry_idx ON maze_refresh_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS maze_announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS maze_products (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  price_minor INTEGER NOT NULL CHECK (price_minor >= 0),
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  active BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO maze_products (id, title, price_minor, currency, active)
+VALUES ('premium_lifetime', 'Premium Edition', 14900, 'INR', FALSE),
+       ('whisper_hints_10', '10 Whisper Hints', 3900, 'INR', FALSE)
+ON CONFLICT (id) DO NOTHING;
