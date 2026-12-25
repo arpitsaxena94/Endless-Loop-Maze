@@ -93,6 +93,8 @@ test('V2 store preview never charges and restore explains billing is not connect
   await page.locator('[data-store-action="premium"]').click();
   await expect(page.locator('#storeStatus')).toContainText('Please sign in to your player account before purchasing');
   await expect(page.locator('#accountOverlay')).toBeVisible();
+  // The sign-in prompt correctly blocks the store; close it before testing restore's signed-out message.
+  await page.locator('#closeAccountBtn').click();
   await page.locator('#restoreBtn').click();
   await expect(page.locator('#storeStatus')).toContainText('Sign in first to restore purchases');
   await page.locator('#closeStoreBtn').click();
