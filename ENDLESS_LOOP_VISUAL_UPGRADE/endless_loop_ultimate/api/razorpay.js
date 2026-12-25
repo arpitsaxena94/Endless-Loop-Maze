@@ -18,9 +18,11 @@ async function razorpayRequest(url, options = {}) {
 }
 
 export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
-  app.get('/v1/payments/razorpay/status', (_req, res) => {
-    res.json({ configured: configured(), mode: process.env.RAZORPAY_LIVE_ENABLED === 'true' ? 'live' : 'test', paymentsEnabled: configured() && process.env.RAZORPAY_LIVE_ENABLED !== 'true' });
-  });
+  app.get('/v1/payments/razorpay/status', asyncRoute(async (_req, res) => {
+    const active = await pool.query('SELECT COUNT(*)::int AS count FROM maze_products WHERE active=TRUE AND price_minor>0 AND id = ANY($1::text[])', [[...PRODUCTS]]);
+    const liveBlocked = process.env.RAZORPAY_LIVE_ENABLED === 'true';
+    res.json({ configured: configured(), mode: liveBlocked ? 'live-blocked' : 'test', paymentsEnabled: configured() && !liveBlocked && active.rows[0].count > 0, activeProductCount: active.rows[0].count });
+  }));
 
   app.post('/v1/payments/razorpay/orders', requireAuth, asyncRoute(async (req, res) => {
     if (!configured()) return res.status(503).json({ error: 'Payments are not configured yet.' });
@@ -58,8 +60,9 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
       await client.query('BEGIN');
       const locked = await client.query('SELECT * FROM maze_payment_orders WHERE id=$1 FOR UPDATE', [order.id]);
       if (locked.rows[0].status !== 'paid') {
-        await client.query('INSERT INTO maze_payments(order_id,razorpay_payment_id,amount_minor,currency,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT(razorpay_payment_id) DO NOTHING',
+        const recorded = await client.query('INSERT INTO maze_payments(order_id,razorpay_payment_id,amount_minor,currency,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT(razorpay_payment_id) DO NOTHING RETURNING id',
           [order.id, paymentId, payment.amount, payment.currency, payment.status]);
+        if (!recorded.rowCount) throw new Error('Payment ID has already been processed.');
         const quantity = order.product_id === 'whisper_hints_10' ? 10 : 1;
         await client.query('INSERT INTO maze_player_entitlements(player_id,product_id,quantity) VALUES($1,$2,$3) ON CONFLICT(player_id,product_id) DO UPDATE SET quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()',
           [req.player.id, order.product_id, quantity]);
@@ -94,8 +97,8 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
             await client.query('BEGIN');
             const lock = await client.query('SELECT * FROM maze_payment_orders WHERE id=$1 FOR UPDATE', [order.id]);
             if (lock.rows[0].status !== 'paid') {
-              await client.query('INSERT INTO maze_payments(order_id,razorpay_payment_id,amount_minor,currency,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT(razorpay_payment_id) DO NOTHING', [order.id,payment.id,payment.amount,payment.currency,'captured']);
-              await client.query('INSERT INTO maze_player_entitlements(player_id,product_id,quantity) VALUES($1,$2,$3) ON CONFLICT(player_id,product_id) DO UPDATE SET quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()', [order.player_id,order.product_id,order.product_id==='whisper_hints_10'?10:1]);
+              const recorded = await client.query('INSERT INTO maze_payments(order_id,razorpay_payment_id,amount_minor,currency,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT(razorpay_payment_id) DO NOTHING RETURNING id', [order.id,payment.id,payment.amount,payment.currency,'captured']);
+              if (recorded.rowCount) await client.query('INSERT INTO maze_player_entitlements(player_id,product_id,quantity) VALUES($1,$2,$3) ON CONFLICT(player_id,product_id) DO UPDATE SET quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()', [order.player_id,order.product_id,order.product_id==='whisper_hints_10'?10:1]);
               await client.query("UPDATE maze_payment_orders SET status='paid',paid_at=NOW() WHERE id=$1", [order.id]);
             }
             await client.query('COMMIT');
