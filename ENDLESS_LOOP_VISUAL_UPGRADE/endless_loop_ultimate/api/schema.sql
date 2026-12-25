@@ -46,3 +46,36 @@ INSERT INTO maze_products (id, title, price_minor, currency, active)
 VALUES ('premium_lifetime', 'Premium Edition', 14900, 'INR', FALSE),
        ('whisper_hints_10', '10 Whisper Hints', 3900, 'INR', FALSE)
 ON CONFLICT (id) DO NOTHING;
+
+-- Razorpay test/live orders, webhook idempotency, and purchased player entitlements.
+CREATE TABLE IF NOT EXISTS maze_payment_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL REFERENCES maze_products(id),
+  razorpay_order_id TEXT NOT NULL UNIQUE,
+  razorpay_payment_id TEXT UNIQUE,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency CHAR(3) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS maze_payment_orders_player_idx ON maze_payment_orders(player_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS maze_payment_receipts (
+  razorpay_payment_id TEXT PRIMARY KEY,
+  razorpay_order_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS maze_payment_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS maze_player_entitlements (
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL REFERENCES maze_products(id),
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY(player_id,product_id)
+);
