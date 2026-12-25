@@ -2,6 +2,7 @@ name: Build Endless Loop Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [main, staging]
     paths:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
       - '.github/workflows/android-apk.yml'
@@ -22,6 +23,10 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile smoke tests
+        run: npm test
       - name: Generate Android launcher icon
         run: |
           npm run assets:prepare
