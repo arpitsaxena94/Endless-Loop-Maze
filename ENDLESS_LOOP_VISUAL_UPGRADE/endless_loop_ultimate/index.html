@@ -36,7 +36,9 @@
     .side{display:block;max-height:72svh;overflow:auto}
   }
   button{ -webkit-tap-highlight-color:transparent; }
-  </style></head>
+  
+.store-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;text-align:left}.store-card{border:1px solid #66517c;border-radius:14px;padding:14px;background:linear-gradient(145deg,#302341,#171220)}.store-card .price{font:500 26px Georgia,serif;color:var(--gold);margin:8px 0}.store-card ul{padding-left:17px;color:var(--muted);font-size:12px;min-height:58px}.store-card .btn{width:100%}.store-note{font-size:11px!important;border:1px solid #66517c;border-radius:10px;padding:10px;background:#171220}.store-status{min-height:34px;color:#d9c9f2;font-size:12px;margin-top:9px}@media(max-width:520px){.store-grid{grid-template-columns:1fr}.store-card ul{min-height:0}}
+</style></head>
 <body><div class="wrap">
 <header class="head"><div class="brand">A LIMINAL SURVIVAL GAME<b>ENDLESS LOOP</b></div><div class="chip">ULTIMATE EDITION · 2D / 3D</div></header>
 <section class="intro"><h1>The exit is never where you left it.</h1><p>Recover five memory shards and a brass key. Hide in the alcoves. Unlock the exit before the thing in the walls finds you.</p></section>
@@ -51,12 +53,14 @@
  <h3>Loop status</h3><p>Portals fold distant corridors. Something follows the sound of your steps.</p>
  <div class="stat"><span>Memory shards</span><b id="shardCount">0 / 5</b></div><div class="stat"><span>Loop jumps</span><b id="jumps">0</b></div><div class="stat"><span>Level</span><b id="level">01 / 10</b></div><div class="stat"><span>Exit signal</span><b id="exitState">LOCKED</b></div><div class="stat"><span>Brass key</span><b id="keyState">MISSING</b></div><div class="stat"><span>Hiding</span><b id="hideState">NO</b></div><div class="stat"><span>Monster distance</span><b id="threat">UNKNOWN</b></div>
  <div class="msg" id="message">You wake in a corridor you do not remember entering. Somewhere, a door is breathing.</div>
- <div class="buttons"><button class="btn" id="restartBtn">Restart level</button><button class="btn alt" id="hintBtn">Whisper</button><button class="btn alt" id="saveBtn">Save</button><button class="btn alt" id="soundBtn">Sound: <span id="soundLabel">ON</span></button></div>
+ <div class="buttons"><button class="btn" id="restartBtn">Restart level</button><button class="btn alt" id="hintBtn">Whisper</button><button class="btn alt" id="storeBtn">✦ Store</button><button class="btn alt" id="saveBtn">Save</button><button class="btn alt" id="soundBtn">Sound: <span id="soundLabel">ON</span></button></div>
  <div class="section"><h4>Inventory</h4><div class="inventory" id="inventory"><span class="item">Empty</span></div></div>
  <div class="section"><h4>Vital signs</h4><div class="small">Health</div><div class="bar"><i id="healthBar"></i></div><div class="small" style="margin-top:7px">Flashlight battery</div><div class="bar"><i id="batteryBar"></i></div></div>
  <div class="foot">Desktop: WASD move · ← → turn · E hide/interact. Find the brass key and five shards. Hide in marked alcoves when hunted. Mobile: directional pad and turn buttons.</div>
 </aside></div></div>
 <div class="overlay show" id="start"><div class="dialog"><div class="big">◉</div><div class="brand">A MAZE THAT REMEMBERS</div><h2>ENDLESS LOOP</h2><p>Ten levels. One shifting maze. A presence that learns your path.</p><div class="menuList"><button class="btn" id="newGameBtn">Begin new journey</button><button class="btn alt" id="continueBtn">Continue saved game</button><button class="btn alt" id="installBtn">Install app</button></div><p class="small">Headphones recommended. Sound can be muted at any time.</p></div></div>
+
+<div class="overlay" id="storeOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="storeTitle"><div class="brand">ENDLESS LOOP · EXTRAS</div><h2 id="storeTitle">The Memory Vault</h2><p>Optional upgrades. The core maze remains playable for free.</p><div class="store-grid"><article class="store-card"><div class="brand">ONE-TIME UNLOCK</div><h3>Premium Edition</h3><div class="price">₹149</div><ul><li>Ad-free experience</li><li>Exclusive visual themes</li><li>Support future chapters</li></ul><button class="btn" data-store-action="premium">Preview premium</button></article><article class="store-card"><div class="brand">HINT BUNDLE</div><h3>10 Whisper Hints</h3><div class="price">₹39</div><ul><li>Ten optional hint credits</li><li>For difficult maze runs</li><li>Credits sync after billing setup</li></ul><button class="btn alt" data-store-action="hints">Preview hint pack</button></article></div><p class="store-note">Preview only — payments are not active. Android purchases will use Google Play Billing. Web checkout will be enabled only after payment and tax compliance checks.</p><div class="store-status" id="storeStatus" role="status" aria-live="polite">No purchase has been made.</div><div class="buttons"><button class="btn alt" id="restoreBtn">Restore purchases</button><button class="btn" id="closeStoreBtn">Back to maze</button></div></div></div>
 <div class="overlay" id="modal"><div class="dialog"><div class="big" id="modalIcon">✦</div><div class="brand" id="modalTag">MEMORY RESTORED</div><h2 id="modalTitle">A forgotten room</h2><p id="modalText"></p><button class="btn" id="modalBtn">Continue</button></div></div>
 <script>
 const N=21, canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
@@ -206,6 +210,11 @@ function finishLevel(){won=true;let s=stories[level-1];showModal('🚪','MEMORY 
 function showEnding(){let title=ending==='hope'?'THE OUTSIDE IS REAL':'THE LOOP CONTINUES';let text=ending==='hope'?'You carried every memory into the light and kept your strength. For the first time, the corridor has no echo.':'You reached the last room, but the maze took too much from you. Somewhere, another door is opening.';showModal('✧',title,text,'Play again',()=>{level=1;inventory=[];generate();$('modal').classList.remove('show');won=false;update()})}
 function showModal(icon,title,txt,button,fn){$('modalIcon').textContent=icon;$('modalTag').textContent='ENDLESS LOOP';$('modalTitle').textContent=title;$('modalText').textContent=txt;$('modalBtn').textContent=button;$('modalBtn').onclick=fn;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
+function openStore(){const el=$('storeOverlay');el.classList.add('show');el.setAttribute('aria-hidden','false');$('storeStatus').textContent='Preview mode: checkout is not connected yet.'}
+function closeStore(){const el=$('storeOverlay');el.classList.remove('show');el.setAttribute('aria-hidden','true')}
+function storePreview(kind){$('storeStatus').textContent=kind==='premium'?'Premium Edition selected. No charge made — Google Play Billing is not connected yet.':'10 Hint Pack selected. No charge made — billing and hint-credit delivery are not connected yet.'}
+function restorePurchases(){ $('storeStatus').textContent='No store account is connected, so there are no purchases to restore yet.' }
+
 function restartLevel(){generate();say('The corridor resets. The maze remembers what you did.');update()}
 function showHint(){say(got.size<5?'Whisper: memory shards glow in distant branches. Keep moving, and listen for the hum.':'Whisper: the exit waits in the far south-east. Do not trust the straight path.')}
 function update(){ $('moveTop').textContent='STEPS · '+steps;$('shardCount').textContent=got.size+' / 5';$('jumps').textContent=jumpCount;$('level').textContent=String(level).padStart(2,'0')+' / 10';$('exitState').textContent=(got.size===5&&hasKey)?'UNLOCKED':'LOCKED';$('exitState').style.color=(got.size===5&&hasKey)?'#aaffdf':'#ff9bb0';$('keyState').textContent=hasKey?'FOUND':'MISSING';$('hideState').textContent=isHiding?'YES':'NO';$('hudLeft').textContent='HEALTH '+('♥'.repeat(Math.ceil(health/34)));$('hudRight').textContent='SHARDS '+got.size+'/5';$('inventory').innerHTML=inventory.length?inventory.map(x=>'<span class="item">'+x+'</span>').join(''):'<span class="item">Empty</span>';$('levelName').textContent='LEVEL '+String(level).padStart(2,'0')+' · THE CORRIDORS REMEMBER';updateBars()}
@@ -233,7 +242,7 @@ bindTap('turnR',()=>turn(Math.PI/8));
 bindTap('viewToggle',()=>{viewMode=viewMode==='3d'?'2d':'3d';$('viewToggle').textContent=viewMode==='3d'?'2D Map':'3D View';say(viewMode==='2d'?'Top-down map view enabled.':'First-person view restored.');render()});
 bindTap('interact',interact);
 bindTap('restartBtn',restartLevel);
-bindTap('hintBtn',showHint);
+bindTap('hintBtn',showHint);\nbindTap('storeBtn',openStore);\nbindTap('closeStoreBtn',closeStore);\nbindTap('restoreBtn',restorePurchases);\ndocument.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));
 bindTap('saveBtn',saveGame);
 bindTap('soundBtn',toggleSound);
 bindTap('newGameBtn',()=>startGame(false));
