@@ -92,7 +92,7 @@ test('V2 checkout requires a signed-in player and restore is Android-only', asyn
   await page.locator('#newGameBtn').click();
   await page.locator('#storeBtn').click();
   await page.locator('[data-store-action="premium"]').click();
-  await expect(page.locator('#storeStatus')).toContainText('Sign in to your player account before paying. No charge has been made.');
+  await expect(page.locator('#storeStatus')).toContainText('Please sign in to your player account before purchasing.');
   await expect(page.locator('#accountOverlay')).toBeVisible();
   // The sign-in prompt correctly blocks the store; close it before testing restore's signed-out message.
   await page.locator('#closeAccountBtn').click();
