@@ -2,7 +2,12 @@ name: Build Endless Loop Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, staging]
+    branches: [main, staging, feature/v2-play-billing-api]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [staging]
     paths:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
       - '.github/workflows/android-apk.yml'
@@ -31,10 +36,8 @@ jobs:
         run: |
           npm run assets:prepare
           npx capacitor-assets generate --android
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html manifest.json sw.js icon.svg www/
+      - name: Prepare web assets and bundle native billing bridge
+        run: npm run web:prepare
       - name: Add Android platform
         run: npx cap add android
       - name: Sync web app
@@ -47,21 +50,21 @@ jobs:
           p = Path('android/app/build.gradle')
           s = p.read_text()
           s, code_count = re.subn(r"versionCode\s+\d+", 'versionCode 2', s, count=1)
-          s, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "1.0.1"', s, count=1)
+          s, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "2.0.0"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit('Could not set Android versionCode/versionName safely')
           p.write_text(s)
-          print('Android versionCode=1 versionName=1.0.0')
+          print('Android versionCode=2 versionName=2.0.0')
           PY
-      - name: Build v1.0.1 installable APK
+      - name: Build V2 2.0.0 installable APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-      - name: Upload v1.0.1 APK
+      - name: Upload V2 2.0.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: endless-loop-maze-v1.0.1-production-apk
+          name: endless-loop-maze-v2.0.0-production-apk
           path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
