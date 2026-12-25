@@ -222,6 +222,346 @@ export function createApp(pool) {
     res.json({ players: players.rows[0], cloudSaves: saves.rows[0].total, products: products.rows[0], announcements: announcements.rows[0] });
   }));
 
+  app.get('/v1/admin/progression', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query(`
+      SELECT
+        COUNT(*)::int AS saved_players,
+        COALESCE(ROUND(AVG(CASE WHEN save_data->>'level' ~ '^[0-9]+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const result = await pool.query(
+      'SELECT id,email,display_name,role,created_at,last_login_at FROM maze_players ORDER BY created_at DESC LIMIT $1', [limit]);
+    res.json({ players: result.rows });
+  }));
+
+  app.get('/v1/admin/products', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query('SELECT id,title,price_minor,currency,active,updated_at FROM maze_products ORDER BY id');
+    res.json({ products: result.rows });
+  }));
+
+  app.put('/v1/admin/products/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const { title, priceMinor, currency, active } = req.body || {};
+    if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
+        !Number.isInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000 ||
+        !/^[A-Z]{3}$/.test(String(currency || '')) || typeof active !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid product details.' });
+    }
+    const result = await pool.query(
+      'UPDATE maze_products SET title=$2,price_minor=$3,currency=$4,active=$5,updated_at=NOW() WHERE id=$1 RETURNING id,title,price_minor,currency,active,updated_at',
+      [req.params.id, title.trim(), priceMinor, currency, active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Product not found.' });
+    res.json({ product: result.rows[0] });
+  }));
+
+  app.post('/v1/admin/announcements', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!title || title.length > 120 || !body || body.length > 2000)
+      return res.status(400).json({ error: 'Title and body are required.' });
+    const result = await pool.query(
+      'INSERT INTO maze_announcements(title,body) VALUES($1,$2) RETURNING id,title,body,active,created_at',
+      [title, body]);
+    res.status(201).json({ announcement: result.rows[0] });
+  }));
+
+  app.patch('/v1/admin/announcements/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active must be a boolean.' });
+    const result = await pool.query(
+      'UPDATE maze_announcements SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,title,body,active,updated_at',
+      [req.params.id, req.body.active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
+    res.json({ announcement: result.rows[0] });
+  }));
+
+  app.get('/v1/announcements', asyncRoute(async (_req, res) => {
+    const result = await pool.query(
+      'SELECT id,title,body,created_at FROM maze_announcements WHERE active=TRUE ORDER BY created_at DESC LIMIT 10');
+    res.json({ announcements: result.rows });
+  }));
+
+  app.use((err, _req, res, _next) => {
+    if (res.headersSent) return;
+    if (err.message === 'Origin not allowed') return res.status(403).json({ error: 'Origin not allowed.' });
+    console.error('API error:', err.message);
+    res.status(500).json({ error: 'Unexpected server error.' });
+  });
+  return app;
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
+    throw new Error('JWT_SECRET must contain at least 32 characters.');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+    max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000
+  });
+  const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  await pool.query(schema);
+  const app = createApp(pool);
+  const port = Number(process.env.PORT || 10000);
+  const server = app.listen(port, '0.0.0.0', () => console.log('Endless Loop Maze API listening on', port));
+  const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error); process.exit(1); });
+} THEN (save_data->>'level')::numeric END), 2), 0) AS average_level,
+        COALESCE(MAX(CASE WHEN save_data->>'level' ~ '^[0-9]+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const result = await pool.query(
+      'SELECT id,email,display_name,role,created_at,last_login_at FROM maze_players ORDER BY created_at DESC LIMIT $1', [limit]);
+    res.json({ players: result.rows });
+  }));
+
+  app.get('/v1/admin/products', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query('SELECT id,title,price_minor,currency,active,updated_at FROM maze_products ORDER BY id');
+    res.json({ products: result.rows });
+  }));
+
+  app.put('/v1/admin/products/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const { title, priceMinor, currency, active } = req.body || {};
+    if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
+        !Number.isInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000 ||
+        !/^[A-Z]{3}$/.test(String(currency || '')) || typeof active !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid product details.' });
+    }
+    const result = await pool.query(
+      'UPDATE maze_products SET title=$2,price_minor=$3,currency=$4,active=$5,updated_at=NOW() WHERE id=$1 RETURNING id,title,price_minor,currency,active,updated_at',
+      [req.params.id, title.trim(), priceMinor, currency, active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Product not found.' });
+    res.json({ product: result.rows[0] });
+  }));
+
+  app.post('/v1/admin/announcements', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!title || title.length > 120 || !body || body.length > 2000)
+      return res.status(400).json({ error: 'Title and body are required.' });
+    const result = await pool.query(
+      'INSERT INTO maze_announcements(title,body) VALUES($1,$2) RETURNING id,title,body,active,created_at',
+      [title, body]);
+    res.status(201).json({ announcement: result.rows[0] });
+  }));
+
+  app.patch('/v1/admin/announcements/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active must be a boolean.' });
+    const result = await pool.query(
+      'UPDATE maze_announcements SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,title,body,active,updated_at',
+      [req.params.id, req.body.active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
+    res.json({ announcement: result.rows[0] });
+  }));
+
+  app.get('/v1/announcements', asyncRoute(async (_req, res) => {
+    const result = await pool.query(
+      'SELECT id,title,body,created_at FROM maze_announcements WHERE active=TRUE ORDER BY created_at DESC LIMIT 10');
+    res.json({ announcements: result.rows });
+  }));
+
+  app.use((err, _req, res, _next) => {
+    if (res.headersSent) return;
+    if (err.message === 'Origin not allowed') return res.status(403).json({ error: 'Origin not allowed.' });
+    console.error('API error:', err.message);
+    res.status(500).json({ error: 'Unexpected server error.' });
+  });
+  return app;
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
+    throw new Error('JWT_SECRET must contain at least 32 characters.');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+    max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000
+  });
+  const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  await pool.query(schema);
+  const app = createApp(pool);
+  const port = Number(process.env.PORT || 10000);
+  const server = app.listen(port, '0.0.0.0', () => console.log('Endless Loop Maze API listening on', port));
+  const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error); process.exit(1); });
+} THEN (save_data->>'level')::int END), 0) AS highest_level,
+        COALESCE(SUM(CASE WHEN save_data->>'steps' ~ '^[0-9]+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const result = await pool.query(
+      'SELECT id,email,display_name,role,created_at,last_login_at FROM maze_players ORDER BY created_at DESC LIMIT $1', [limit]);
+    res.json({ players: result.rows });
+  }));
+
+  app.get('/v1/admin/products', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query('SELECT id,title,price_minor,currency,active,updated_at FROM maze_products ORDER BY id');
+    res.json({ products: result.rows });
+  }));
+
+  app.put('/v1/admin/products/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const { title, priceMinor, currency, active } = req.body || {};
+    if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
+        !Number.isInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000 ||
+        !/^[A-Z]{3}$/.test(String(currency || '')) || typeof active !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid product details.' });
+    }
+    const result = await pool.query(
+      'UPDATE maze_products SET title=$2,price_minor=$3,currency=$4,active=$5,updated_at=NOW() WHERE id=$1 RETURNING id,title,price_minor,currency,active,updated_at',
+      [req.params.id, title.trim(), priceMinor, currency, active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Product not found.' });
+    res.json({ product: result.rows[0] });
+  }));
+
+  app.post('/v1/admin/announcements', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!title || title.length > 120 || !body || body.length > 2000)
+      return res.status(400).json({ error: 'Title and body are required.' });
+    const result = await pool.query(
+      'INSERT INTO maze_announcements(title,body) VALUES($1,$2) RETURNING id,title,body,active,created_at',
+      [title, body]);
+    res.status(201).json({ announcement: result.rows[0] });
+  }));
+
+  app.patch('/v1/admin/announcements/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active must be a boolean.' });
+    const result = await pool.query(
+      'UPDATE maze_announcements SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,title,body,active,updated_at',
+      [req.params.id, req.body.active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
+    res.json({ announcement: result.rows[0] });
+  }));
+
+  app.get('/v1/announcements', asyncRoute(async (_req, res) => {
+    const result = await pool.query(
+      'SELECT id,title,body,created_at FROM maze_announcements WHERE active=TRUE ORDER BY created_at DESC LIMIT 10');
+    res.json({ announcements: result.rows });
+  }));
+
+  app.use((err, _req, res, _next) => {
+    if (res.headersSent) return;
+    if (err.message === 'Origin not allowed') return res.status(403).json({ error: 'Origin not allowed.' });
+    console.error('API error:', err.message);
+    res.status(500).json({ error: 'Unexpected server error.' });
+  });
+  return app;
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
+    throw new Error('JWT_SECRET must contain at least 32 characters.');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+    max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000
+  });
+  const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  await pool.query(schema);
+  const app = createApp(pool);
+  const port = Number(process.env.PORT || 10000);
+  const server = app.listen(port, '0.0.0.0', () => console.log('Endless Loop Maze API listening on', port));
+  const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error); process.exit(1); });
+} THEN (save_data->>'steps')::bigint ELSE 0 END), 0) AS total_steps,
+        COALESCE(SUM(CASE WHEN save_data->>'jumpCount' ~ '^[0-9]+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const result = await pool.query(
+      'SELECT id,email,display_name,role,created_at,last_login_at FROM maze_players ORDER BY created_at DESC LIMIT $1', [limit]);
+    res.json({ players: result.rows });
+  }));
+
+  app.get('/v1/admin/products', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query('SELECT id,title,price_minor,currency,active,updated_at FROM maze_products ORDER BY id');
+    res.json({ products: result.rows });
+  }));
+
+  app.put('/v1/admin/products/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const { title, priceMinor, currency, active } = req.body || {};
+    if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
+        !Number.isInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000 ||
+        !/^[A-Z]{3}$/.test(String(currency || '')) || typeof active !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid product details.' });
+    }
+    const result = await pool.query(
+      'UPDATE maze_products SET title=$2,price_minor=$3,currency=$4,active=$5,updated_at=NOW() WHERE id=$1 RETURNING id,title,price_minor,currency,active,updated_at',
+      [req.params.id, title.trim(), priceMinor, currency, active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Product not found.' });
+    res.json({ product: result.rows[0] });
+  }));
+
+  app.post('/v1/admin/announcements', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!title || title.length > 120 || !body || body.length > 2000)
+      return res.status(400).json({ error: 'Title and body are required.' });
+    const result = await pool.query(
+      'INSERT INTO maze_announcements(title,body) VALUES($1,$2) RETURNING id,title,body,active,created_at',
+      [title, body]);
+    res.status(201).json({ announcement: result.rows[0] });
+  }));
+
+  app.patch('/v1/admin/announcements/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active must be a boolean.' });
+    const result = await pool.query(
+      'UPDATE maze_announcements SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,title,body,active,updated_at',
+      [req.params.id, req.body.active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
+    res.json({ announcement: result.rows[0] });
+  }));
+
+  app.get('/v1/announcements', asyncRoute(async (_req, res) => {
+    const result = await pool.query(
+      'SELECT id,title,body,created_at FROM maze_announcements WHERE active=TRUE ORDER BY created_at DESC LIMIT 10');
+    res.json({ announcements: result.rows });
+  }));
+
+  app.use((err, _req, res, _next) => {
+    if (res.headersSent) return;
+    if (err.message === 'Origin not allowed') return res.status(403).json({ error: 'Origin not allowed.' });
+    console.error('API error:', err.message);
+    res.status(500).json({ error: 'Unexpected server error.' });
+  });
+  return app;
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
+    throw new Error('JWT_SECRET must contain at least 32 characters.');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+    max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000
+  });
+  const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  await pool.query(schema);
+  const app = createApp(pool);
+  const port = Number(process.env.PORT || 10000);
+  const server = app.listen(port, '0.0.0.0', () => console.log('Endless Loop Maze API listening on', port));
+  const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error); process.exit(1); });
+} THEN (save_data->>'jumpCount')::bigint ELSE 0 END), 0) AS total_loop_jumps,
+        COUNT(*) FILTER (WHERE save_data->>'hasKey' = 'true')::int AS keys_found,
+        COALESCE(SUM(jsonb_array_length(CASE WHEN jsonb_typeof(save_data->'got') = 'array' THEN save_data->'got' ELSE '[]'::jsonb END)), 0)::int AS shards_collected,
+        COUNT(*) FILTER (WHERE updated_at >= NOW()-INTERVAL '7 days')::int AS active_7d
+      FROM maze_player_saves
+    `);
+    res.json({ progression: result.rows[0] });
+  }));
+
   app.get('/v1/admin/players', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
     const result = await pool.query(
