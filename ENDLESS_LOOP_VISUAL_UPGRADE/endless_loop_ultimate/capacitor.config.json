@@ -1,0 +1,9 @@
+{
+  "appId": "com.arpit.endlessloop",
+  "appName": "Endless Loop",
+  "webDir": ".",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#08070f"
+  }
+}
