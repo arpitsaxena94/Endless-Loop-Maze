@@ -137,7 +137,7 @@ async function syncCloudProgress(){
 }
 function scheduleCloudSync(){if(!getAccountSession())return;clearTimeout(window.mazeCloudSyncTimer);window.mazeCloudSyncTimer=setTimeout(syncCloudProgress,900)}
 async function signOutAccount(){try{const s=getAccountSession();if(s?.refreshToken)await apiRequest('/v1/auth/logout',{method:'POST',body:JSON.stringify({refreshToken:s.refreshToken})},false)}catch(e){}clearAccountSession();$('accountStatus').textContent='Signed out. Your local game save remains on this device.'}
-function openAccount(){accountSession=getAccountSession();updateAccountUI();$('accountOverlay').classList.add('show');$('accountOverlay').setAttribute('aria-hidden','false');$('accountStatus').textContent=accountSession?'Account connected.':'Offline play is always available.'}
+function openAccount(){accountSession=getAccountSession();updateAccountUI();if(accountSession)restorePurchases();$('accountOverlay').classList.add('show');$('accountOverlay').setAttribute('aria-hidden','false');$('accountStatus').textContent=accountSession?'Account connected.':'Offline play is always available.'}
 function closeAccount(){$('accountOverlay').classList.remove('show');$('accountOverlay').setAttribute('aria-hidden','true')}
 
 function updateAccountUI(){accountSession=accountSession||getAccountSession();const signed=!!(accountSession&&accountSession.refreshToken);$('accountSignedOut').hidden=signed;$('accountSignedIn').hidden=!signed;$('accountPlayerLabel').textContent=signed?(accountSession.player.displayName||accountSession.player.email):'';$('accountBtn').textContent=signed?'♙ '+(accountSession.player.displayName||'Account'):'♙ Account';$('adminOpenBtn').style.display=signed&&accountSession.player.role==='admin'?'inline-block':'none'}
