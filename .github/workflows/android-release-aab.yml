@@ -133,7 +133,7 @@ jobs:
           s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
           s, n = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "2.0.1"', s, count=1)
           if c != 1 or n != 1:
-          s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
+              raise SystemExit("Could not set versionCode/versionName")
           p.write_text(s)
           PY
 
