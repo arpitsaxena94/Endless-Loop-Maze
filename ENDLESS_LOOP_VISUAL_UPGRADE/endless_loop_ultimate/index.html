@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08070f"><meta name="description" content="ENDLESS LOOP — The Maze That Remembers. A 3D liminal horror survival adventure.">
 <link rel="manifest" href="manifest.json"><title>ENDLESS LOOP — Ultimate Edition</title>
 <style>
@@ -18,7 +18,25 @@
 .actions{display:flex;justify-content:center;gap:7px;margin-top:6px}.actions button{background:#332642;color:#f4eaff;border:1px solid #66517c;border-radius:8px;padding:8px 12px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:2;cursor:pointer}
 .overlay{display:none;position:fixed;inset:0;background:#05030cf2;z-index:20;pointer-events:auto;place-items:center;padding:18px}.overlay.show{display:grid}.dialog{width:min(460px,100%);background:#211a30;border:1px solid #80649e;border-radius:18px;padding:23px;text-align:center;max-height:90vh;overflow:auto}.dialog .big{font-size:45px}.dialog h2{font:500 28px Georgia,serif;margin:5px}.dialog p{color:var(--muted)}.menuList{display:grid;gap:8px;margin-top:15px}.menuList button{width:100%;padding:12px}.small{font-size:10px;color:var(--muted)}.bar{height:6px;background:#392c49;border-radius:10px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#c5a4ff,#f2d28c);width:100%}
 @media(max-width:780px){.layout{grid-template-columns:1fr}.side{order:2}.wrap{padding:8px}.viewport{height:55vh;min-height:300px}.boardbox{padding:7px}.intro{padding:11px}.head{margin-bottom:8px}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.side h3,.side>p,.msg,.buttons,.foot,.section{grid-column:1/-1}}
-</style></head>
+@media(max-width:520px){
+    body{padding-bottom:env(safe-area-inset-bottom)}
+    .wrap{padding:calc(7px + env(safe-area-inset-top)) 7px 10px}
+    .brand b{font-size:19px}.chip{font-size:9px;padding:6px 8px}
+    .viewport{height:52svh;min-height:270px;max-height:560px}
+    .controls{grid-template-columns:repeat(3,minmax(54px,64px));grid-template-rows:repeat(2,48px);gap:7px}
+    .controls button{font-size:22px;border-radius:12px}
+    .actions{flex-wrap:wrap}.actions button{min-height:42px;flex:1 1 28%;padding:9px 7px}
+    .btn{min-height:42px}.side{grid-template-columns:1fr 1fr}
+    .hud{font-size:10px;padding:6px 8px}
+    .dialog{padding:19px 15px}.dialog h2{font-size:25px}
+  }
+  @media(orientation:landscape) and (max-height:520px){
+    .layout{grid-template-columns:minmax(0,1fr) 220px}
+    .viewport{height:68svh;min-height:210px}
+    .side{display:block;max-height:72svh;overflow:auto}
+  }
+  button{ -webkit-tap-highlight-color:transparent; }
+  </style></head>
 <body><div class="wrap">
 <header class="head"><div class="brand">A LIMINAL SURVIVAL GAME<b>ENDLESS LOOP</b></div><div class="chip">ULTIMATE EDITION · 2D / 3D</div></header>
 <section class="intro"><h1>The exit is never where you left it.</h1><p>Recover five memory shards and a brass key. Hide in the alcoves. Unlock the exit before the thing in the walls finds you.</p></section>
