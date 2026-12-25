@@ -3,10 +3,13 @@ import crypto from 'node:crypto';
 const PRODUCTS = new Set(['premium_lifetime', 'whisper_hints_10']);
 const configured = () => Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 
-function safeEqualHex(a, b) {
+export function safeEqualHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
+export function checkoutSignature(orderId, paymentId, secret) { return crypto.createHmac('sha256', secret).update(orderId + '|' + paymentId).digest('hex'); }
+export function webhookSignature(rawBody, secret) { return crypto.createHmac('sha256', secret).update(rawBody).digest('hex'); }
+
 function basicAuth() {
   return 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64');
 }
@@ -46,7 +49,7 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
     const paymentId = String(req.body?.razorpay_payment_id || '');
     const signature = String(req.body?.razorpay_signature || '');
     if (!/^order_[A-Za-z0-9]+$/.test(orderId) || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) return res.status(400).json({ error: 'Invalid payment details.' });
-    const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(orderId + '|' + paymentId).digest('hex');
+    const expected = checkoutSignature(orderId, paymentId, process.env.RAZORPAY_KEY_SECRET);
     if (!safeEqualHex(signature, expected)) return res.status(400).json({ error: 'Payment signature verification failed.' });
     const orderResult = await pool.query('SELECT * FROM maze_payment_orders WHERE razorpay_order_id=$1 AND player_id=$2', [orderId, req.player.id]);
     const order = orderResult.rows[0];
@@ -83,7 +86,7 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
     const signature = String(req.get('x-razorpay-signature') || '');
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
     if (!secret) return res.status(503).json({ error: 'Webhook secret is not configured.' });
-    const expected = crypto.createHmac('sha256', secret).update(req.rawBody).digest('hex');
+    const expected = webhookSignature(req.rawBody, secret);
     if (!safeEqualHex(signature, expected)) return res.status(400).json({ error: 'Invalid webhook signature.' });
     const event = req.body;
     if (event?.event === 'payment.captured') {
