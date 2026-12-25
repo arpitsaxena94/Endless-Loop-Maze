@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import crypto from 'node:crypto';
-import { verifyPlayPurchase, acknowledgePlayPurchase, consumePlayPurchase } from './google-play.js';
+import { verifyPlayPurchase } from './google-play.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -292,12 +292,6 @@ export function createApp(pool) {
       throw error;
     } finally { client.release(); }
 
-    // Acknowledgement/consumption is retried safely on repeated verification calls.
-    if (productConfig.kind === 'premium') {
-      await acknowledgePlayPurchase({ productId, purchaseToken, acknowledgementState: verified.acknowledgementState });
-    } else {
-      await consumePlayPurchase({ productId, purchaseToken, consumptionState: verified.consumptionState });
-    }
     const entitlement = await pool.query(
       'SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1', [req.player.id]);
     res.json({
