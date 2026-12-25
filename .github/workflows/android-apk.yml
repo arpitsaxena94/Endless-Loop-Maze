@@ -31,10 +31,8 @@ jobs:
         run: |
           npm run assets:prepare
           npx capacitor-assets generate --android
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html manifest.json sw.js icon.svg www/
+      - name: Prepare web assets and bundle native billing bridge
+        run: npm run web:prepare
       - name: Add Android platform
         run: npx cap add android
       - name: Sync web app
