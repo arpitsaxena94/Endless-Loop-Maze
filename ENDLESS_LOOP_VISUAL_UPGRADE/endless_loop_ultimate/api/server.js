@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import { registerPaymentRoutes } from './payments.js';
+import { verifyPlayPurchase } from './google-play.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -243,6 +244,71 @@ export function createApp(pool) {
       [req.params.id, req.body.active]);
     if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
     res.json({ announcement: result.rows[0] });
+  }));
+
+  // Google Play one-time product verification. The client never grants entitlements locally.
+  app.post('/v1/billing/google-play/verify', requireAuth, asyncRoute(async (req, res) => {
+    const productId = String(req.body?.productId || '');
+    const purchaseToken = String(req.body?.purchaseToken || '');
+    const productConfig = {
+      premium_lifetime: { kind: 'premium' },
+      whisper_hints_10: { kind: 'hints', credits: 10 }
+    }[productId];
+    if (!productConfig || purchaseToken.length < 20 || purchaseToken.length > 4096) {
+      return res.status(400).json({ error: 'Invalid product or purchase token.' });
+    }
+    const verified = await verifyPlayPurchase({ productId, purchaseToken });
+    if (Number(verified.purchaseState) !== 0) {
+      return res.status(409).json({ error: 'Google Play has not confirmed a completed purchase.' });
+    }
+    const client = await pool.connect();
+    let alreadyRecorded = false;
+    try {
+      await client.query('BEGIN');
+      const prior = await client.query(
+        'SELECT id,player_id,product_id FROM maze_play_purchases WHERE purchase_token=$1 FOR UPDATE',
+        [purchaseToken]);
+      if (prior.rowCount) {
+        if (prior.rows[0].player_id !== req.player.id || prior.rows[0].product_id !== productId) {
+          await client.query('ROLLBACK');
+          return res.status(409).json({ error: 'This purchase is already associated with another account.' });
+        }
+        alreadyRecorded = true;
+      } else {
+        await client.query(
+          'INSERT INTO maze_play_purchases(player_id,product_id,purchase_token,order_id,purchase_time_millis) VALUES($1,$2,$3,$4,$5)',
+          [req.player.id, productId, purchaseToken, verified.orderId || null, verified.purchaseTimeMillis || null]);
+        if (productConfig.kind === 'premium') {
+          await client.query('UPDATE maze_players SET premium_entitled=TRUE,updated_at=NOW() WHERE id=$1', [req.player.id]);
+        } else {
+          await client.query('UPDATE maze_players SET hint_credits=hint_credits+$2,updated_at=NOW() WHERE id=$1',
+            [req.player.id, productConfig.credits]);
+        }
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      if (error.code === '23505') {
+        return res.status(409).json({ error: 'This purchase token has already been processed.' });
+      }
+      throw error;
+    } finally { client.release(); }
+
+    const entitlement = await pool.query(
+      'SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1', [req.player.id]);
+    res.json({
+      ok: true, alreadyRecorded,
+      entitlements: {
+        premium: entitlement.rows[0].premium_entitled,
+        hintCredits: entitlement.rows[0].hint_credits
+      }
+    });
+  }));
+
+  app.get('/v1/billing/entitlements', requireAuth, asyncRoute(async (req, res) => {
+    const result = await pool.query(
+      'SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1', [req.player.id]);
+    res.json({ premium: result.rows[0].premium_entitled, hintCredits: result.rows[0].hint_credits });
   }));
 
   app.get('/v1/announcements', asyncRoute(async (_req, res) => {
