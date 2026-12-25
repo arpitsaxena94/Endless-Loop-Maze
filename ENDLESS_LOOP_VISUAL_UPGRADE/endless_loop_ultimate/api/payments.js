@@ -23,7 +23,7 @@ async function grantPurchase(pool, orderId, paymentId, source, paymentDetails = 
     if (order.status === 'paid') { await client.query('COMMIT'); return true; }
     if (paymentDetails && (Number(paymentDetails.amount) !== Number(order.amount_minor) ||
         String(paymentDetails.currency) !== String(order.currency) ||
-        paymentDetails.order_id !== orderId || !['captured','authorized'].includes(paymentDetails.status))) {
+        paymentDetails.order_id !== orderId || !['captured'].includes(paymentDetails.status))) {
       await client.query('ROLLBACK'); return false;
     }
     const receiptExists = await client.query('SELECT razorpay_payment_id FROM maze_payment_receipts WHERE razorpay_payment_id=$1', [paymentId]);
@@ -98,7 +98,7 @@ export function registerPaymentRoutes(app, pool, requireAuth, asyncRoute) {
     if (!paymentResponse.ok || payment.order_id !== orderId ||
         Number(payment.amount) !== Number(owned.rows[0].amount_minor) ||
         String(payment.currency) !== String(owned.rows[0].currency) ||
-        !['captured','authorized'].includes(payment.status)) {
+        !['captured'].includes(payment.status)) {
       return res.status(400).json({ error: 'Payment details could not be verified.' });
     }
     const ok = await grantPurchase(pool, orderId, paymentId, 'checkout', payment);
