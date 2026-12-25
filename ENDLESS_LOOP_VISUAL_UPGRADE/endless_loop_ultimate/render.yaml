@@ -11,7 +11,7 @@ services:
     name: endless-loop-maze-api
     runtime: node
     rootDir: ./api
-    buildCommand: npm ci
+    buildCommand: npm install
     startCommand: npm start
     plan: free
     healthCheckPath: /health
