@@ -52,8 +52,6 @@ export function createApp(pool) {
     legacyHeaders: false, message: { error: 'Too many attempts. Try again later.' }
   });
 
-  registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute });
-
   app.get('/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT 1');
     res.json({ ok: true, service: 'endless-loop-maze-api', version: '2.0.0' });
@@ -74,6 +72,8 @@ export function createApp(pool) {
       return res.status(401).json({ error: 'Session expired. Sign in again.' });
     }
   });
+
+  registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute });
 
   const requireAdmin = (req, res, next) => {
     if (req.player?.role !== 'admin') return res.status(403).json({ error: 'Admin access required.' });
