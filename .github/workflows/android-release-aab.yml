@@ -130,10 +130,10 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, c = re.subn(r"versionCode\\s+\\d+", "versionCode 3", s, count=1)
-          s, n = re.subn(r"versionName\\s+['\\"][^'\\"]+['\\"]", 'versionName "2.0.1"', s, count=1)
+          s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
+          s, n = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "2.0.1"', s, count=1)
           if c != 1 or n != 1:
-              raise SystemExit("Could not set versionCode/versionName")
+          s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
           p.write_text(s)
           PY
 
