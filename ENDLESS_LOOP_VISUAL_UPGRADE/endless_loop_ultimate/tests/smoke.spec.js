@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test';
+
+test('desktop game shell starts and renders the maze canvas', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await expect(page).toHaveTitle(/ENDLESS LOOP/);
+  await expect(page.locator('#start')).toBeVisible();
+  await page.locator('#newGameBtn').click();
+  await expect(page.locator('#start')).toBeHidden();
+  await expect(page.locator('#view')).toBeVisible();
+  const canvas = await page.locator('#view').evaluate(el => ({ width: el.width, height: el.height }));
+  expect(canvas.width).toBeGreaterThan(0);
+  expect(canvas.height).toBeGreaterThan(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test('view mode toggles between first-person and 2D map', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#viewToggle').click();
+  await expect(page.locator('#viewToggle')).toHaveText('3D View');
+  await page.locator('#viewToggle').click();
+  await expect(page.locator('#viewToggle')).toHaveText('2D Map');
+});
+
+test('directional touch controls can move from the starting corridor', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('[data-move="forward"]').click();
+  await page.locator('[data-move="right"]').click();
+  await expect(page.locator('#moveTop')).toContainText(/STEPS · [1-9]\d*/);
+});
+
+test('mobile portrait and landscape layouts fit the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await expect(page.locator('.controls')).toBeVisible();
+  const portrait = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+    columns: getComputedStyle(document.querySelector('.layout')).gridTemplateColumns
+  }));
+  expect(portrait.content).toBeLessThanOrEqual(portrait.viewport + 1);
+  expect(portrait.columns.trim().split(/\s+/)).toHaveLength(1);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(100);
+  const landscape = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(landscape.content).toBeLessThanOrEqual(landscape.viewport + 1);
+  await expect(page.locator('#view')).toBeVisible();
+});
+
+test('save button persists the game on this device', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#newGameBtn').click();
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('#message')).toContainText('Journey saved');
+  const saved = await page.evaluate(() => Boolean(localStorage.getItem('endlessLoopSave')));
+  expect(saved).toBe(true);
+});
+
+test('PWA manifest is available and declares the app identity', async ({ page, request }) => {
+  await page.goto('/');
+  const response = await request.get('/manifest.json');
+  expect(response.ok()).toBe(true);
+  const manifest = await response.json();
+  expect(manifest.name).toMatch(/Endless Loop/i);
+  expect(manifest.icons.length).toBeGreaterThan(0);
+});
