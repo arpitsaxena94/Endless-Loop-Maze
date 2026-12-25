@@ -375,7 +375,8 @@ bindTap('logoutAccountBtn',signOutAccount);
 
 bindTap('closeStoreBtn',closeStore);
 bindTap('restoreBtn',restorePurchases);
-document.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));\ndocument.querySelectorAll('[data-razorpay-action]').forEach(b=>b.addEventListener('click',()=>startRazorpayCheckout(b.dataset.razorpayAction)));
+document.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));
+document.querySelectorAll('[data-razorpay-action]').forEach(b=>b.addEventListener('click',()=>startRazorpayCheckout(b.dataset.razorpayAction)));
 bindTap('saveBtn',saveGame);
 bindTap('soundBtn',toggleSound);
 bindTap('newGameBtn',()=>startGame(false));
