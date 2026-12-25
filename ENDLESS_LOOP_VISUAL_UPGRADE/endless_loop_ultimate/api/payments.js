@@ -98,15 +98,19 @@ export function registerPaymentRoutes(app, pool, requireAuth, asyncRoute) {
     const eventId = req.get('x-razorpay-event-id') || '';
     const event = req.body || {};
     if (eventId) {
-      const inserted = await pool.query(
-        'INSERT INTO maze_payment_webhook_events(event_id,event_type) VALUES($1,$2) ON CONFLICT(event_id) DO NOTHING RETURNING event_id',
-        [eventId, String(event.event || 'unknown')]);
-      if (!inserted.rowCount) return res.json({ ok: true, duplicate: true });
+      const prior = await pool.query('SELECT event_id FROM maze_payment_webhook_events WHERE event_id=$1', [eventId]);
+      if (prior.rowCount) return res.json({ ok: true, duplicate: true });
     }
     if (event.event === 'payment.captured') {
       const entity = event.payload?.payment?.entity;
-      if (entity?.order_id && entity?.id) await grantPurchase(pool, entity.order_id, entity.id, 'webhook');
+      if (entity?.order_id && entity?.id) {
+        const fulfilled = await grantPurchase(pool, entity.order_id, entity.id, 'webhook');
+        if (!fulfilled) return res.status(404).json({ error: 'Payment order not found; retry webhook later.' });
+      }
     }
+    if (eventId) await pool.query(
+      'INSERT INTO maze_payment_webhook_events(event_id,event_type) VALUES($1,$2) ON CONFLICT(event_id) DO NOTHING',
+      [eventId, String(event.event || 'unknown')]);
     res.json({ ok: true });
   }));
 
