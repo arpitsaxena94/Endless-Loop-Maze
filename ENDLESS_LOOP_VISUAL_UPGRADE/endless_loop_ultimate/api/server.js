@@ -72,6 +72,11 @@ export function createApp(pool) {
     }
   });
 
+  const requireAdmin = (req, res, next) => {
+    if (req.player?.role !== 'admin') return res.status(403).json({ error: 'Admin access required.' });
+    return next();
+  };
+
   app.post('/v1/auth/register', authLimiter, asyncRoute(async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
@@ -173,6 +178,63 @@ export function createApp(pool) {
       'INSERT INTO maze_player_saves(player_id,save_data,revision,updated_at) VALUES($1,$2::jsonb,1,NOW()) ON CONFLICT(player_id) DO UPDATE SET save_data=EXCLUDED.save_data,revision=maze_player_saves.revision+1,updated_at=NOW() RETURNING revision,updated_at',
       [req.player.id, JSON.stringify(save)]);
     res.json({ ok: true, revision: Number(result.rows[0].revision), updatedAt: result.rows[0].updated_at });
+  }));
+
+  // Owner/admin endpoints. All routes require a database-assigned admin role.
+  app.get('/v1/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const [players, saves, products, announcements] = await Promise.all([
+      pool.query('SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE created_at >= NOW()-INTERVAL \'7 days\')::int AS new_7d FROM maze_players'),
+      pool.query('SELECT COUNT(*)::int AS total FROM maze_player_saves'),
+      pool.query('SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE active=TRUE)::int AS active FROM maze_products'),
+      pool.query('SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE active=TRUE)::int AS active FROM maze_announcements')
+    ]);
+    res.json({ players: players.rows[0], cloudSaves: saves.rows[0].total, products: products.rows[0], announcements: announcements.rows[0] });
+  }));
+
+  app.get('/v1/admin/players', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const result = await pool.query(
+      'SELECT id,email,display_name,role,created_at,last_login_at FROM maze_players ORDER BY created_at DESC LIMIT $1', [limit]);
+    res.json({ players: result.rows });
+  }));
+
+  app.get('/v1/admin/products', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const result = await pool.query('SELECT id,title,price_minor,currency,active,updated_at FROM maze_products ORDER BY id');
+    res.json({ products: result.rows });
+  }));
+
+  app.put('/v1/admin/products/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const { title, priceMinor, currency, active } = req.body || {};
+    if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
+        !Number.isInteger(priceMinor) || priceMinor < 0 || priceMinor > 100000000 ||
+        !/^[A-Z]{3}$/.test(String(currency || '')) || typeof active !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid product details.' });
+    }
+    const result = await pool.query(
+      'UPDATE maze_products SET title=$2,price_minor=$3,currency=$4,active=$5,updated_at=NOW() WHERE id=$1 RETURNING id,title,price_minor,currency,active,updated_at',
+      [req.params.id, title.trim(), priceMinor, currency, active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Product not found.' });
+    res.json({ product: result.rows[0] });
+  }));
+
+  app.post('/v1/admin/announcements', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!title || title.length > 120 || !body || body.length > 2000)
+      return res.status(400).json({ error: 'Title and body are required.' });
+    const result = await pool.query(
+      'INSERT INTO maze_announcements(title,body) VALUES($1,$2) RETURNING id,title,body,active,created_at',
+      [title, body]);
+    res.status(201).json({ announcement: result.rows[0] });
+  }));
+
+  app.patch('/v1/admin/announcements/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active must be a boolean.' });
+    const result = await pool.query(
+      'UPDATE maze_announcements SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,title,body,active,updated_at',
+      [req.params.id, req.body.active]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Announcement not found.' });
+    res.json({ announcement: result.rows[0] });
   }));
 
   app.get('/v1/announcements', asyncRoute(async (_req, res) => {
