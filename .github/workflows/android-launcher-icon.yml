@@ -8,6 +8,9 @@ on:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json'
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/icon.svg'
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/capacitor.config.json'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/index.html'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/manifest.json'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/sw.js'
       - '.github/workflows/android-launcher-icon.yml'
 
 jobs:
@@ -23,6 +26,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Prepare Capacitor web assets
+        run: |
+          mkdir -p www
+          cp index.html manifest.json sw.js www/
       - name: Generate Android project if missing
         run: |
           if [ ! -d android ]; then
