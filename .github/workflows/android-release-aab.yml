@@ -1,0 +1,156 @@
+name: Build Endless Loop Maze V2 Signed AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-aab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Android signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: ${name/KEYSTORE_B64/ANDROID_KEYSTORE_BASE64}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the four Android signing secrets in GitHub Settings > Secrets and variables > Actions, then rerun this workflow."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run smoke tests
+        run: npm test
+
+      - name: Generate Android launcher assets
+        run: |
+          npm run assets:prepare
+          npx capacitor-assets generate --android
+
+      - name: Prepare web app and billing bundle
+        run: npm run web:prepare
+
+      - name: Generate and sync Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure secure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os, base64
+          from pathlib import Path
+
+          keystore = Path("android/app/release-upload.keystore")
+          keystore.write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True))
+          if not keystore.is_file() or keystore.stat().st_size < 1024:
+              raise SystemExit("Decoded upload keystore is missing or unexpectedly small")
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+
+          def matching_brace(text, opening):
+              depth = 0
+              for i in range(opening, len(text)):
+                  if text[i] == "{":
+                      depth += 1
+                  elif text[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return i
+              raise RuntimeError("Unbalanced Gradle braces")
+
+          build_types = source.find("buildTypes {")
+          if build_types < 0:
+              raise SystemExit("Generated Gradle file has no buildTypes block")
+          build_types_end = matching_brace(source, source.find("{", build_types))
+          block = source[build_types:build_types_end + 1]
+          release = block.find("release {")
+          if release < 0:
+              raise SystemExit("Generated Gradle file has no release build type")
+          release_open = block.find("{", release)
+          release_end = matching_brace(block, release_open)
+          release_block = block[release:release_end + 1]
+          if "signingConfig" not in release_block:
+              release_block = release_block[:-1] + "\n            signingConfig signingConfigs.release\n        }"
+          block = block[:release] + release_block + block[release_end + 1:]
+
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("release-upload.keystore")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+          source = source[:build_types] + block + source[build_types + len(source[build_types:build_types_end + 1]):]
+          source = source[:build_types] + signing + "\n    " + source[build_types:]
+          gradle.write_text(source)
+          print("Release signing configured; secret values were not printed.")
+          PY
+
+      - name: Set Android release version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s, c = re.subn(r"versionCode\\s+\\d+", "versionCode 3", s, count=1)
+          s, n = re.subn(r"versionName\\s+['\\"][^'\\"]+['\\"]", 'versionName "2.0.1"', s, count=1)
+          if c != 1 or n != 1:
+              raise SystemExit("Could not set versionCode/versionName")
+          p.write_text(s)
+          PY
+
+      - name: Build signed Android App Bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+
+      - name: Upload signed AAB for manual Play Console upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: endless-loop-maze-v2.0.1-signed-aab
+          path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
