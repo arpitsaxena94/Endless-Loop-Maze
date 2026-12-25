@@ -81,6 +81,7 @@ export function createApp(pool) {
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
     const displayName = String(req.body?.displayName || '').trim().slice(0, 48);
+    const isConfiguredOwner = Boolean(process.env.V2_OWNER_EMAIL) && email === normalizeEmail(process.env.V2_OWNER_EMAIL);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
       return res.status(400).json({ error: 'Enter a valid email address.' });
     if (!validPassword(password))
@@ -90,8 +91,8 @@ export function createApp(pool) {
     try {
       await client.query('BEGIN');
       const inserted = await client.query(
-        'INSERT INTO maze_players(email,display_name,password_hash) VALUES($1,$2,$3) RETURNING id,email,display_name,role',
-        [email, displayName, passwordHash]);
+        'INSERT INTO maze_players(email,display_name,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,email,display_name,role',
+        [email, displayName, passwordHash, isConfiguredOwner ? 'admin' : 'player']);
       const player = inserted.rows[0];
       const refresh = makeRefreshToken();
       await client.query(
@@ -111,9 +112,13 @@ export function createApp(pool) {
     const password = req.body?.password;
     const result = await pool.query(
       'SELECT id,email,display_name,role,password_hash FROM maze_players WHERE email=$1', [email]);
-    const player = result.rows[0];
+    let player = result.rows[0];
     if (!player || typeof password !== 'string' || !(await bcrypt.compare(password, player.password_hash)))
       return res.status(401).json({ error: 'Email or password is incorrect.' });
+    if (process.env.V2_OWNER_EMAIL && email === normalizeEmail(process.env.V2_OWNER_EMAIL) && player.role !== 'admin') {
+      const promoted = await pool.query("UPDATE maze_players SET role='admin' WHERE id=$1 RETURNING id,email,display_name,role,password_hash", [player.id]);
+      player = promoted.rows[0];
+    }
     const refresh = makeRefreshToken();
     await pool.query(
       "INSERT INTO maze_refresh_sessions(player_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3 || ' days')::interval)",
