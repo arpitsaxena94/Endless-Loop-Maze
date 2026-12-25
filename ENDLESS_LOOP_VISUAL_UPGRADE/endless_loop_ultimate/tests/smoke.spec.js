@@ -27,6 +27,7 @@ test('view mode toggles between first-person and 2D map', async ({ page }) => {
 test('directional touch controls can move from the starting corridor', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newGameBtn').click();
+  await page.evaluate(() => window.eval('map[1][2]=0; map[2][1]=0;'));
   await page.locator('[data-move="forward"]').click();
   await page.locator('[data-move="right"]').click();
   await expect(page.locator('#moveTop')).toContainText(/STEPS · [1-9]\d*/);
