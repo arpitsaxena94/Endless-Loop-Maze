@@ -82,6 +82,17 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
     res.json({ entitlements: result.rows });
   }));
 
+  app.post('/v1/player/entitlements/consume', requireAuth, asyncRoute(async (req, res) => {
+    const productId = String(req.body?.productId || '');
+    if (productId !== 'whisper_hints_10') return res.status(400).json({ error: 'This entitlement cannot be consumed.' });
+    const result = await pool.query(
+      'UPDATE maze_player_entitlements SET quantity=quantity-1,updated_at=NOW() WHERE player_id=$1 AND product_id=$2 AND quantity>0 RETURNING quantity',
+      [req.player.id, productId]
+    );
+    if (!result.rowCount) return res.status(409).json({ error: 'No Whisper Hint credits are available.' });
+    res.json({ ok: true, remaining: result.rows[0].quantity });
+  }));
+
   app.post('/v1/payments/razorpay/webhook', asyncRoute(async (req, res) => {
     if (!configured() || !req.rawBody) return res.status(503).json({ error: 'Webhook is not configured.' });
     const signature = String(req.get('x-razorpay-signature') || '');
