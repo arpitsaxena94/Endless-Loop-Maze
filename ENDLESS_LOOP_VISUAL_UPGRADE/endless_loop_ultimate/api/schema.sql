@@ -46,8 +46,6 @@ INSERT INTO maze_products (id, title, price_minor, currency, active)
 VALUES ('premium_lifetime', 'Premium Edition', 14900, 'INR', FALSE),
        ('whisper_hints_10', '10 Whisper Hints', 3900, 'INR', FALSE)
 ON CONFLICT (id) DO NOTHING;
-
--- Google Play one-time purchase entitlements (idempotent by purchase token).
 ALTER TABLE maze_players ADD COLUMN IF NOT EXISTS premium_entitled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE maze_players ADD COLUMN IF NOT EXISTS hint_credits INTEGER NOT NULL DEFAULT 0 CHECK (hint_credits >= 0);
 CREATE TABLE IF NOT EXISTS maze_play_purchases (
@@ -60,3 +58,27 @@ CREATE TABLE IF NOT EXISTS maze_play_purchases (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS maze_play_purchases_player_idx ON maze_play_purchases(player_id);
+
+-- Razorpay web checkout orders and verified payments.
+CREATE TABLE IF NOT EXISTS maze_razorpay_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL CHECK (product_id IN ('premium_lifetime','whisper_hints_10')),
+  razorpay_order_id TEXT NOT NULL UNIQUE,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paid_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS maze_razorpay_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id UUID NOT NULL REFERENCES maze_players(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL CHECK (product_id IN ('premium_lifetime','whisper_hints_10')),
+  razorpay_order_id TEXT NOT NULL UNIQUE REFERENCES maze_razorpay_orders(razorpay_order_id),
+  razorpay_payment_id TEXT NOT NULL UNIQUE,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS maze_razorpay_payments_player_idx ON maze_razorpay_payments(player_id);
