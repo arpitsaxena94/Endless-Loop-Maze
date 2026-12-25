@@ -6,7 +6,7 @@
   "scripts": {
     "android:sync": "npm run web:prepare && npm run assets:prepare && npx capacitor-assets generate --android && npx cap sync android",
     "android:open": "npx cap open android",
-    "test": "playwright test",
+    "test": "npm run web:prepare && playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
     "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "web:prepare": "node scripts/prepare-web.mjs && npm run billing:build",
