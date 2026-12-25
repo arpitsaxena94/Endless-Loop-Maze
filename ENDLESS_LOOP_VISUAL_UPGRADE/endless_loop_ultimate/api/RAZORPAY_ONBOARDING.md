@@ -33,3 +33,22 @@ Requirements vary by legal type and may change. GST is not universally required 
 - whisper_hints_10 — ₹39 one-time
 
 No live charges or purchase unlocks are enabled by this document.
+
+
+## Implemented API routes
+- `GET /v1/payments/razorpay/status` — reports configuration and test/live mode.
+- `POST /v1/payments/razorpay/orders` — authenticated; creates orders only for active allowlisted products.
+- `POST /v1/payments/razorpay/verify` — authenticated; verifies checkout HMAC and confirms the captured payment with Razorpay before granting entitlement.
+- `POST /v1/payments/razorpay/webhook` — validates the raw-body webhook HMAC and idempotently processes `payment.captured`.
+- `GET /v1/player/entitlements` — authenticated list of server-granted entitlements.
+
+## Render environment variables
+Set these only in the API service's secret environment settings:
+- `RAZORPAY_KEY_ID` — Test Mode key ID initially.
+- `RAZORPAY_KEY_SECRET` — matching Test Mode secret.
+- `RAZORPAY_WEBHOOK_SECRET` — a dedicated webhook secret configured in Razorpay.
+- Leave `RAZORPAY_LIVE_ENABLED` unset or set to `false`. The implementation currently rejects live-mode order creation even if this flag is set; a separate launch review/code change is required.
+
+Configure the webhook URL as `https://<your-api-domain>/v1/payments/razorpay/webhook` and subscribe to `payment.captured`.
+
+The catalogue rows remain inactive by default. Activate a product only after confirming its final title and price in the admin catalogue. No live mode, product activation, API credentials, or deployment has been performed by this code change.
