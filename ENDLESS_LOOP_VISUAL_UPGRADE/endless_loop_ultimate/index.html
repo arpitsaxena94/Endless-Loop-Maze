@@ -60,7 +60,7 @@
 </aside></div></div>
 <div class="overlay show" id="start"><div class="dialog"><div class="big">◉</div><div class="brand">A MAZE THAT REMEMBERS</div><h2>ENDLESS LOOP</h2><p>Ten levels. One shifting maze. A presence that learns your path.</p><div class="menuList"><button class="btn" id="newGameBtn">Begin new journey</button><button class="btn alt" id="continueBtn">Continue saved game</button><button class="btn alt" id="installBtn">Install app</button></div><p class="small">Headphones recommended. Sound can be muted at any time.</p></div></div>
 
-<div class="overlay" id="storeOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="storeTitle"><div class="brand">ENDLESS LOOP · EXTRAS</div><h2 id="storeTitle">The Memory Vault</h2><p>Optional upgrades. The core maze remains playable for free.</p><div class="store-grid"><article class="store-card"><div class="brand">ONE-TIME UNLOCK</div><h3>Premium Edition</h3><div class="price">₹149</div><ul><li>Ad-free experience</li><li>Exclusive visual themes</li><li>Support future chapters</li></ul><button class="btn" data-store-action="premium">Buy with Google Play</button></article><article class="store-card"><div class="brand">HINT BUNDLE</div><h3>10 Whisper Hints</h3><div class="price">₹39</div><ul><li>Ten optional hint credits</li><li>For difficult maze runs</li><li>Credits sync after billing setup</li></ul><button class="btn alt" data-store-action="hints">Buy with Google Play</button></article></div><p class="store-note">Android: purchases are processed by Google Play and verified by our server. Web: purchases are unavailable. Product availability depends on Play Console setup.</p><div class="store-status" id="storeStatus" role="status" aria-live="polite">No purchase has been made.</div><div class="buttons"><button class="btn alt" id="restoreBtn">Restore purchases</button><button class="btn" id="closeStoreBtn">Back to maze</button></div></div></div>
+<div class="overlay" id="storeOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="storeTitle"><div class="brand">ENDLESS LOOP · EXTRAS</div><h2 id="storeTitle">The Memory Vault</h2><p>Optional upgrades. The core maze remains playable for free.</p><div class="store-grid"><article class="store-card"><div class="brand">ONE-TIME UNLOCK</div><h3>Premium Edition</h3><div class="price">₹149</div><ul><li>Ad-free experience</li><li>Exclusive visual themes</li><li>Support future chapters</li></ul><button class="btn" data-store-action="premium">Buy with Google Play · Android</button><button class="btn alt" data-razorpay-action="premium_lifetime">Pay with Razorpay · Web</button></article><article class="store-card"><div class="brand">HINT BUNDLE</div><h3>10 Whisper Hints</h3><div class="price">₹39</div><ul><li>Ten optional hint credits</li><li>For difficult maze runs</li><li>Credits sync after billing setup</li></ul><button class="btn alt" data-store-action="hints">Buy with Google Play · Android</button><button class="btn alt" data-razorpay-action="whisper_hints_10">Pay with Razorpay · Web</button></article></div><p class="store-note">Android purchases use Google Play Billing. Website purchases use Razorpay. Both are verified server-side and linked to your signed-in player account.</p><div class="store-status" id="storeStatus" role="status" aria-live="polite">No purchase has been made.</div><div class="buttons"><button class="btn alt" id="restoreBtn">Restore purchases</button><button class="btn" id="closeStoreBtn">Back to maze</button></div></div></div>
 <div class="overlay" id="accountOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="brand">ENDLESS LOOP · PLAYER CLOUD</div><h2 id="accountTitle">Player account</h2><p id="accountMessage">Sign in to sync your maze progress across devices. You can still play offline without an account.</p><div id="accountSignedOut"><input id="accountName" type="text" maxlength="48" placeholder="Display name (for new account)" autocomplete="nickname"><input id="accountEmail" type="email" placeholder="Email address" autocomplete="email"><input id="accountPassword" type="password" minlength="10" maxlength="128" placeholder="Password (minimum 10 characters)" autocomplete="current-password"><div class="buttons"><button class="btn" id="loginAccountBtn">Sign in</button><button class="btn alt" id="registerAccountBtn">Create account</button></div></div><div id="accountSignedIn" hidden><p id="accountPlayerLabel"></p><p class="small">Your saved progress is linked to this account.</p><div class="buttons"><button class="btn alt" id="syncAccountBtn">Sync progress now</button><button class="btn alt" id="logoutAccountBtn">Sign out</button></div><button class="btn" id="adminOpenBtn" type="button">Owner Admin Dashboard</button></div><div class="store-status" id="accountStatus" role="status" aria-live="polite"></div><div class="buttons"><button class="btn alt" id="closeAccountBtn">Back to maze</button></div><p class="small">Use a unique password. Password reset email is not enabled yet.</p></div></div>
 <div class="overlay" id="adminOverlay" aria-hidden="true"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="brand">ENDLESS LOOP · OWNER CONSOLE</div><h2 id="adminTitle">Admin dashboard</h2><p class="small">Restricted to the database-authorised owner account.</p><div class="admin-actions"><button class="btn alt" id="adminRefreshBtn">Refresh stats</button><button class="btn alt" id="adminPlayersBtn">Players</button><button class="btn alt" id="adminProductsBtn">Products</button></div><div class="admin-grid" id="adminStats"></div><h3 id="adminListTitle">Management</h3><div class="admin-list" id="adminList"></div><h3>Publish announcement</h3><input id="adminAnnouncementTitle" maxlength="120" placeholder="Announcement title"><textarea id="adminAnnouncementBody" maxlength="2000" rows="3" placeholder="Message to players"></textarea><button class="btn" id="adminPublishBtn">Publish announcement</button><p id="adminStatus" role="status" aria-live="polite"></p><button class="btn alt" id="adminCloseBtn">Close dashboard</button></div></div><div class="overlay" id="modal"><div class="dialog"><div class="big" id="modalIcon">✦</div><div class="brand" id="modalTag">MEMORY RESTORED</div><h2 id="modalTitle">A forgotten room</h2><p id="modalText"></p><button class="btn" id="modalBtn">Continue</button></div></div>
 <script>
@@ -280,9 +280,47 @@ function finishLevel(){won=true;let s=stories[level-1];showModal('🚪','MEMORY 
 function showEnding(){let title=ending==='hope'?'THE OUTSIDE IS REAL':'THE LOOP CONTINUES';let text=ending==='hope'?'You carried every memory into the light and kept your strength. For the first time, the corridor has no echo.':'You reached the last room, but the maze took too much from you. Somewhere, another door is opening.';showModal('✧',title,text,'Play again',()=>{level=1;inventory=[];generate();$('modal').classList.remove('show');won=false;update()})}
 function showModal(icon,title,txt,button,fn){$('modalIcon').textContent=icon;$('modalTag').textContent='ENDLESS LOOP';$('modalTitle').textContent=title;$('modalText').textContent=txt;$('modalBtn').textContent=button;$('modalBtn').onclick=fn;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
-function openStore(){const el=$('storeOverlay');el.classList.add('show');el.setAttribute('aria-hidden','false');$('storeStatus').textContent='Preview mode: checkout is not connected yet.'}
+function openStore(){const el=$('storeOverlay');el.classList.add('show');el.setAttribute('aria-hidden','false');$('storeStatus').textContent=getAccountSession()?'Choose Google Play on Android or Razorpay on the web.':'Sign in before checkout so purchases attach to your player account.'}
 function closeStore(){const el=$('storeOverlay');el.classList.remove('show');el.setAttribute('aria-hidden','true')}
 function storePreview(kind){if(window.endlessLoopBuyProduct){window.endlessLoopBuyProduct(kind==='premium'?'premium_lifetime':'whisper_hints_10');return}$('storeStatus').textContent='Google Play Billing is available in the Android app only. No charge has been made.'}
+
+async function loadRazorpayCheckout(){
+ if(window.Razorpay)return;
+ await new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';
+  s.onload=resolve;s.onerror=()=>reject(new Error('Razorpay checkout could not load.'));document.head.appendChild(s);
+ });
+}
+async function startRazorpayCheckout(productId){
+ const session=getAccountSession();
+ if(!session?.accessToken){$('storeStatus').textContent='Sign in to your player account before paying. No charge has been made.';closeStore();openAccount();return}
+ const button=document.querySelector('[data-razorpay-action="'+productId+'"]');
+ if(button)button.disabled=true;
+ $('storeStatus').textContent='Creating secure Razorpay order…';
+ try{
+  await loadRazorpayCheckout();
+  const order=await apiRequest('/v1/billing/razorpay/order',{method:'POST',body:JSON.stringify({productId})});
+  const options={
+   key:order.keyId,amount:order.amount,currency:order.currency,name:'ENDLESS LOOP',
+   description:productId==='premium_lifetime'?'Premium Edition':'10 Whisper Hints',
+   order_id:order.orderId,prefill:{email:session.player?.email||''},
+   theme:{color:'#c5a4ff'},
+   handler:async response=>{
+    $('storeStatus').textContent='Payment received. Verifying with Razorpay…';
+    try{
+     const verified=await apiRequest('/v1/billing/razorpay/verify',{method:'POST',body:JSON.stringify(response)});
+     $('storeStatus').textContent='Payment verified. Premium: '+(verified.premium?'unlocked':'not owned')+' · Whisper hints: '+verified.hintCredits+'.';
+    }catch(error){$('storeStatus').textContent='Payment was submitted but verification is pending: '+error.message+'. Keep this account signed in and contact support if it does not update.'}
+   },
+   modal:{ondismiss:()=>{$('storeStatus').textContent='Checkout closed. If you completed payment, reopen the store and contact support if entitlement is not visible.'}}
+  };
+  const checkout=new window.Razorpay(options);
+  checkout.on('payment.failed',event=>{$('storeStatus').textContent='Payment failed: '+(event.error?.description||'Please retry. No entitlement was granted.')});
+  checkout.open();
+ }catch(error){$('storeStatus').textContent=error.message+' No entitlement was granted.'}
+ finally{if(button)button.disabled=false}
+}
+
 function restorePurchases(){if(window.endlessLoopRestorePurchases){window.endlessLoopRestorePurchases();return}$('storeStatus').textContent='Restore is available in the Android app only. No purchase has been made.'}
 
 function restartLevel(){generate();say('The corridor resets. The maze remembers what you did.');update()}
@@ -324,7 +362,7 @@ bindTap('logoutAccountBtn',signOutAccount);
 
 bindTap('closeStoreBtn',closeStore);
 bindTap('restoreBtn',restorePurchases);
-document.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));
+document.querySelectorAll('[data-store-action]').forEach(b=>b.addEventListener('click',()=>storePreview(b.dataset.storeAction)));\ndocument.querySelectorAll('[data-razorpay-action]').forEach(b=>b.addEventListener('click',()=>startRazorpayCheckout(b.dataset.razorpayAction)));
 bindTap('saveBtn',saveGame);
 bindTap('soundBtn',toggleSound);
 bindTap('newGameBtn',()=>startGame(false));
