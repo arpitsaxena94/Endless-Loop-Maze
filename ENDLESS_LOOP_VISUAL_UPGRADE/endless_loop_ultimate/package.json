@@ -1,0 +1,19 @@
+{
+  "name": "endless-loop-maze",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ENDLESS LOOP — The Maze That Remembers",
+  "scripts": {
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@playwright/test": "^1.56.1"
+  }
+}
