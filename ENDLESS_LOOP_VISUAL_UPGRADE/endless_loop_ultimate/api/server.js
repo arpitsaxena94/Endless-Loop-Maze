@@ -55,7 +55,7 @@ export function createApp(pool) {
 
   app.get('/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'endless-loop-maze-api', version: '2.0.0' });
+    res.json({ ok: true, service: 'endless-loop-maze-api', version: '2.1.0' });
   }));
 
   const requireAuth = asyncRoute(async (req, res, next) => {
