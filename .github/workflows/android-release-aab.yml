@@ -109,7 +109,7 @@ jobs:
           release_end = matching_brace(block, release_open)
           release_block = block[release:release_end + 1]
           if "signingConfig" not in release_block:
-              release_block = release_block[:-1] + "\\n            signingConfig signingConfigs.release\\n        }"
+              release_block = release_block[:-1] + "\n            signingConfig signingConfigs.release\n        }"
           block = block[:release] + release_block + block[release_end + 1:]
 
           signing = """
@@ -123,7 +123,7 @@ jobs:
               }
           """
           source = source[:build_types] + block + source[build_end + 1:]
-          source = source[:build_types] + signing + "\\n    " + source[build_types:]
+          source = source[:build_types] + signing + "\n    " + source[build_types:]
           gradle.write_text(source)
           print("Release signing configured; secret values were not printed.")
           PY
@@ -135,8 +135,8 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, c = re.subn(r"versionCode\\s+\\d+", "versionCode 3", s, count=1)
-          s, n = re.subn(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", 'versionName "2.0.1"', s, count=1)
+          s, c = re.subn(r"versionCode\s+\d+", "versionCode 3", s, count=1)
+          s, n = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "2.0.1"', s, count=1)
           if c != 1 or n != 1:
               raise SystemExit("Could not set versionCode/versionName")
           p.write_text(s)
