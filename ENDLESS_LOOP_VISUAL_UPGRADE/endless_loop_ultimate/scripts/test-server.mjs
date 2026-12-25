@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let root = projectRoot;
+try { await fs.access(path.join(projectRoot, 'www', 'index.html')); root = path.join(projectRoot, 'www'); } catch {}
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
