@@ -75,28 +75,30 @@ test('PWA manifest is available and declares the app identity', async ({ page, r
 });
 
 
-test('V2 store opens with clearly marked preview-only offers', async ({ page }) => {
+test('V2 store opens with both Google Play and Razorpay purchase options', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newGameBtn').click();
   await page.locator('#storeBtn').click();
   await expect(page.locator('#storeOverlay')).toBeVisible();
   await expect(page.locator('#storeTitle')).toHaveText('The Memory Vault');
   await expect(page.locator('#storeOverlay')).toContainText('Google Play');
+  await expect(page.locator('#storeOverlay')).toContainText('Razorpay');
   await expect(page.locator('#storeOverlay')).toContainText('₹149');
   await expect(page.locator('#storeOverlay')).toContainText('₹39');
 });
 
-test('V2 store preview never charges and restore explains billing is not connected', async ({ page }) => {
+test('V2 checkout requires a signed-in player and restore is Android-only', async ({ page }) => {
   await page.goto('/');
   await page.locator('#newGameBtn').click();
   await page.locator('#storeBtn').click();
   await page.locator('[data-store-action="premium"]').click();
-  await expect(page.locator('#storeStatus')).toContainText('Please sign in to your player account before purchasing');
+  await expect(page.locator('#storeStatus')).toContainText('Sign in to your player account before paying. No charge has been made.');
   await expect(page.locator('#accountOverlay')).toBeVisible();
   // The sign-in prompt correctly blocks the store; close it before testing restore's signed-out message.
   await page.locator('#closeAccountBtn').click();
+  await page.locator('#storeBtn').click();
   await page.locator('#restoreBtn').click();
-  await expect(page.locator('#storeStatus')).toContainText('Sign in first to restore purchases');
+  await expect(page.locator('#storeStatus')).toContainText('Restore is available in the Android app only.');
   await page.locator('#closeStoreBtn').click();
   await expect(page.locator('#storeOverlay')).toBeHidden();
 });
