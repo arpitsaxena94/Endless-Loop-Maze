@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
+const root=process.cwd();
+const svg=await fs.readFile(path.join(root,'icon.svg'));
+const dir=path.join(root,'assets');
+await fs.mkdir(dir,{recursive:true});
+await sharp(svg,{density:300}).resize(1024,1024,{fit:'contain'}).png().toFile(path.join(dir,'icon-only.png'));
+const splash=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732"><rect width="100%" height="100%" fill="#08070f"/><image href="data:image/svg+xml;base64,${svg.toString('base64')}" x="866" y="866" width="1000" height="1000"/></svg>`);
+await sharp(splash).png().toFile(path.join(dir,'splash.png'));
+console.log('Launcher icon and splash generated.');
