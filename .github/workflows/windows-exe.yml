@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - label: V1
-            ref: staging
+            ref: archive/v1-1.0.0-2026-12-25
             version: 1.0.0
           - label: V2
             ref: main
