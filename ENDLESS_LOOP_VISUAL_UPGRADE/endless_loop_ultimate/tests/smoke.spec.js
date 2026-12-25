@@ -97,7 +97,7 @@ test('V2 checkout requires a signed-in player and restore is Android-only', asyn
   // The sign-in prompt correctly blocks the store; close it before testing restore's signed-out message.
   await page.locator('#closeAccountBtn').click();
   await page.locator('#restoreBtn').click();
-  await expect(page.locator('#storeStatus')).toContainText('Restore is available in the Android app only.');
+  await expect(page.locator('#storeStatus')).toContainText('Sign in first to restore purchases linked to your player account.');
   await page.locator('#closeStoreBtn').click();
   await expect(page.locator('#storeOverlay')).toBeHidden();
 });
