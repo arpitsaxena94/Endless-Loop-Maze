@@ -4,11 +4,11 @@
   "private": true,
   "description": "ENDLESS LOOP — The Maze That Remembers",
   "scripts": {
-    "android:sync": "npx cap sync android",
+    "android:sync": "npm run assets:prepare && npx capacitor-assets generate --android && npx cap sync android",
     "android:open": "npx cap open android",
     "test": "playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "android:build": "cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
