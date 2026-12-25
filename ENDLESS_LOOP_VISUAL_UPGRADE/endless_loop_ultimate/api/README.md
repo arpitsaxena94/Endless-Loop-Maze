@@ -21,7 +21,7 @@ Separate API for player accounts and cloud saves. The existing game client and V
 
 ## Deploy
 Create a separate Render Web Service from this repository with root directory
-ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/api, build command npm ci,
+ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/api, build command npm install,
 start command npm start, and health check path /health. Add the environment variables above.
 The service runs the idempotent schema on startup.
 
