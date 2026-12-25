@@ -11,18 +11,25 @@ function razorpayConfigured() {
   return process.env.RAZORPAY_MODE === 'test' &&
     Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
-async function grantPurchase(pool, orderId, paymentId, source) {
+async function grantPurchase(pool, orderId, paymentId, source, paymentDetails = null) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const found = await client.query(
-      'SELECT id,player_id,product_id,status FROM maze_payment_orders WHERE razorpay_order_id=$1 FOR UPDATE',
+      'SELECT id,player_id,product_id,status,amount_minor,currency FROM maze_payment_orders WHERE razorpay_order_id=$1 FOR UPDATE',
       [orderId]);
     const order = found.rows[0];
     if (!order) { await client.query('ROLLBACK'); return false; }
     if (order.status === 'paid') { await client.query('COMMIT'); return true; }
+    if (paymentDetails && (Number(paymentDetails.amount) !== Number(order.amount_minor) ||
+        String(paymentDetails.currency) !== String(order.currency) ||
+        paymentDetails.order_id !== orderId || !['captured','authorized'].includes(paymentDetails.status))) {
+      await client.query('ROLLBACK'); return false;
+    }
+    const receiptExists = await client.query('SELECT razorpay_payment_id FROM maze_payment_receipts WHERE razorpay_payment_id=$1', [paymentId]);
+    if (receiptExists.rowCount) { await client.query('ROLLBACK'); return false; }
     await client.query(
-      "INSERT INTO maze_payment_receipts(razorpay_payment_id,razorpay_order_id,source) VALUES($1,$2,$3) ON CONFLICT(razorpay_payment_id) DO NOTHING",
+      "INSERT INTO maze_payment_receipts(razorpay_payment_id,razorpay_order_id,source) VALUES($1,$2,$3)",
       [paymentId, orderId, source]);
     await client.query(
       "UPDATE maze_payment_orders SET status='paid',razorpay_payment_id=$2,paid_at=NOW() WHERE id=$1",
@@ -81,10 +88,20 @@ export function registerPaymentRoutes(app, pool, requireAuth, asyncRoute) {
     if (!orderId || !paymentId || !safeEqual(hmac(process.env.RAZORPAY_KEY_SECRET, orderId + '|' + paymentId), signature))
       return res.status(400).json({ error: 'Payment signature is invalid.' });
     const owned = await pool.query(
-      'SELECT id FROM maze_payment_orders WHERE razorpay_order_id=$1 AND player_id=$2',
+      'SELECT id,amount_minor,currency FROM maze_payment_orders WHERE razorpay_order_id=$1 AND player_id=$2',
       [orderId, req.player.id]);
     if (!owned.rowCount) return res.status(404).json({ error: 'Payment order not found for this account.' });
-    const ok = await grantPurchase(pool, orderId, paymentId, 'checkout');
+    const paymentResponse = await fetch('https://api.razorpay.com/v1/payments/' + encodeURIComponent(paymentId), {
+      headers: { 'Authorization': 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64') }
+    });
+    const payment = await paymentResponse.json().catch(() => ({}));
+    if (!paymentResponse.ok || payment.order_id !== orderId ||
+        Number(payment.amount) !== Number(owned.rows[0].amount_minor) ||
+        String(payment.currency) !== String(owned.rows[0].currency) ||
+        !['captured','authorized'].includes(payment.status)) {
+      return res.status(400).json({ error: 'Payment details could not be verified.' });
+    }
+    const ok = await grantPurchase(pool, orderId, paymentId, 'checkout', payment);
     if (!ok) return res.status(404).json({ error: 'Payment order not found.' });
     res.json({ ok: true, status: 'paid' });
   }));
@@ -104,7 +121,7 @@ export function registerPaymentRoutes(app, pool, requireAuth, asyncRoute) {
     if (event.event === 'payment.captured') {
       const entity = event.payload?.payment?.entity;
       if (entity?.order_id && entity?.id) {
-        const fulfilled = await grantPurchase(pool, entity.order_id, entity.id, 'webhook');
+        const fulfilled = await grantPurchase(pool, entity.order_id, entity.id, 'webhook', entity);
         if (!fulfilled) return res.status(404).json({ error: 'Payment order not found; retry webhook later.' });
       }
     }
