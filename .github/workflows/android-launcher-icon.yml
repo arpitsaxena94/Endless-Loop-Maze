@@ -7,6 +7,7 @@ on:
     paths:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/package.json'
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/icon.svg'
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/capacitor.config.json'
       - '.github/workflows/android-launcher-icon.yml'
 
 jobs:
