@@ -2,7 +2,12 @@ name: Build Endless Loop Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, staging]
+    branches: [main, staging, feature/v2-play-billing-api]
+    paths:
+      - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [staging]
     paths:
       - 'ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/**'
       - '.github/workflows/android-apk.yml'
