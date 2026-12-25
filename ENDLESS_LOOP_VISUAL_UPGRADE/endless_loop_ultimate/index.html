@@ -169,8 +169,8 @@ function render(){if(viewMode==='2d')render2D();else render3D()}
 
 function loop(t){if(!started)return;let dt=Math.min(.05,(t-last)/1000||0);last=t;if(!won){battery=Math.max(0,battery-dt*.65);updateMonster(dt);render();updateBars()}requestAnimationFrame(loop)}
 function canMove(x,y){let r=.18;return !wallAt(x-r,y-r)&&!wallAt(x+r,y-r)&&!wallAt(x-r,y+r)&&!wallAt(x+r,y+r)}
-function moveForward(amount){if(!started||won||isHiding)return;let nx=player.x+Math.cos(player.a)*amount,ny=player.y+Math.sin(player.a)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;audioBeep(90,.04,'triangle');checkTile()}else say('A wall. You hear something breathing on the other side.');}
-function strafe(amount){if(isHiding)return;let nx=player.x+Math.cos(player.a+Math.PI/2)*amount,ny=player.y+Math.sin(player.a+Math.PI/2)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;checkTile()}}
+function moveForward(amount){if(!started||won||isHiding)return;let nx=player.x+Math.cos(player.a)*amount,ny=player.y+Math.sin(player.a)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;audioBeep(90,.04,'triangle');checkTile();update()}else say('A wall. You hear something breathing on the other side.');}
+function strafe(amount){if(isHiding)return;let nx=player.x+Math.cos(player.a+Math.PI/2)*amount,ny=player.y+Math.sin(player.a+Math.PI/2)*amount;if(canMove(nx,ny)){player.x=nx;player.y=ny;steps++;checkTile();update()}}
 function turn(a){player.a+=a}
 function checkTile(){
  let x=Math.floor(player.x),y=Math.floor(player.y);
