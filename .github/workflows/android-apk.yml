@@ -39,15 +39,29 @@ jobs:
         run: npx cap add android
       - name: Sync web app
         run: npx cap sync android
-      - name: Build debug APK
+      - name: Set Android release version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          s, code_count = re.subn(r'versionCode\\s+\\d+', 'versionCode 1', s, count=1)
+          s, name_count = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "1.0.0"', s, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit('Could not set Android versionCode/versionName safely')
+          p.write_text(s)
+          print('Android versionCode=1 versionName=1.0.0')
+          PY
+      - name: Build v1.0.0 installable APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-      - name: Upload APK
+      - name: Upload v1.0.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: endless-loop-maze-debug-apk
+          name: endless-loop-maze-v1.0.0-production-apk
           path: ENDLESS_LOOP_VISUAL_UPGRADE/endless_loop_ultimate/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
