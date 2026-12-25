@@ -81,7 +81,8 @@ const stories=[
 const $=id=>document.getElementById(id), rand=n=>Math.floor(Math.random()*n);
 const API_BASE='https://endless-loop-maze-v2-api.onrender.com';
 let accountSession=null,cloudSyncBusy=false;
-function getAccountSession(){try{return JSON.parse(localStorage.getItem('endlessLoopAccount')||'null')}catch(e){return null}}\nwindow.endlessLoopGetSession=()=>getAccountSession();
+function getAccountSession(){try{return JSON.parse(localStorage.getItem('endlessLoopAccount')||'null')}catch(e){return null}}
+window.endlessLoopGetSession=()=>getAccountSession();
 function setAccountSession(s){accountSession=s;localStorage.setItem('endlessLoopAccount',JSON.stringify(s));updateAccountUI()}
 function clearAccountSession(){accountSession=null;localStorage.removeItem('endlessLoopAccount');updateAccountUI()}
 function updateAccountUI(){accountSession=accountSession||getAccountSession();const signed=!!(accountSession&&accountSession.refreshToken);$('accountSignedOut').hidden=signed;$('accountSignedIn').hidden=!signed;$('accountPlayerLabel').textContent=signed?(accountSession.player.displayName||accountSession.player.email):'';$('accountBtn').textContent=signed?'♙ '+(accountSession.player.displayName||'Account'):'♙ Account'}
