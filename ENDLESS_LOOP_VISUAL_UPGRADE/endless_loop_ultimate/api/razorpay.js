@@ -98,8 +98,10 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
             const lock = await client.query('SELECT * FROM maze_payment_orders WHERE id=$1 FOR UPDATE', [order.id]);
             if (lock.rows[0].status !== 'paid') {
               const recorded = await client.query('INSERT INTO maze_payments(order_id,razorpay_payment_id,amount_minor,currency,status) VALUES($1,$2,$3,$4,$5) ON CONFLICT(razorpay_payment_id) DO NOTHING RETURNING id', [order.id,payment.id,payment.amount,payment.currency,'captured']);
-              if (recorded.rowCount) await client.query('INSERT INTO maze_player_entitlements(player_id,product_id,quantity) VALUES($1,$2,$3) ON CONFLICT(player_id,product_id) DO UPDATE SET quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()', [order.player_id,order.product_id,order.product_id==='whisper_hints_10'?10:1]);
-              await client.query("UPDATE maze_payment_orders SET status='paid',paid_at=NOW() WHERE id=$1", [order.id]);
+              if (recorded.rowCount) {
+                await client.query('INSERT INTO maze_player_entitlements(player_id,product_id,quantity) VALUES($1,$2,$3) ON CONFLICT(player_id,product_id) DO UPDATE SET quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()', [order.player_id,order.product_id,order.product_id==='whisper_hints_10'?10:1]);
+                await client.query("UPDATE maze_payment_orders SET status='paid',paid_at=NOW() WHERE id=$1", [order.id]);
+              }
             }
             await client.query('COMMIT');
           } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
