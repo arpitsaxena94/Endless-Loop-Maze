@@ -81,7 +81,7 @@ test('V2 store opens with clearly marked preview-only offers', async ({ page }) 
   await page.locator('#storeBtn').click();
   await expect(page.locator('#storeOverlay')).toBeVisible();
   await expect(page.locator('#storeTitle')).toHaveText('The Memory Vault');
-  await expect(page.locator('#storeOverlay')).toContainText('payments are not active');
+  await expect(page.locator('#storeOverlay')).toContainText('Google Play');
   await expect(page.locator('#storeOverlay')).toContainText('₹149');
   await expect(page.locator('#storeOverlay')).toContainText('₹39');
 });
@@ -91,9 +91,9 @@ test('V2 store preview never charges and restore explains billing is not connect
   await page.locator('#newGameBtn').click();
   await page.locator('#storeBtn').click();
   await page.locator('[data-store-action="premium"]').click();
-  await expect(page.locator('#storeStatus')).toContainText('No charge made');
+  await expect(page.locator('#storeStatus')).toContainText('Google Play purchases are available in the Android app only');
   await page.locator('#restoreBtn').click();
-  await expect(page.locator('#storeStatus')).toContainText('no purchases to restore');
+  await expect(page.locator('#storeStatus')).toContainText('Restore is available in the Android app only');
   await page.locator('#closeStoreBtn').click();
   await expect(page.locator('#storeOverlay')).toBeHidden();
 });
