@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import crypto from 'node:crypto';
+import { registerRazorpayRoutes } from './razorpay.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,11 +46,13 @@ export function createApp(pool) {
     methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
   }));
-  app.use(express.json({ limit: '80kb', strict: true }));
+  app.use(express.json({ limit: '80kb', strict: true, verify(req, _res, buf) { if (req.originalUrl.startsWith('/v1/payments/razorpay/webhook')) req.rawBody = Buffer.from(buf); } }));
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7',
     legacyHeaders: false, message: { error: 'Too many attempts. Try again later.' }
   });
+
+  registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute });
 
   app.get('/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT 1');
