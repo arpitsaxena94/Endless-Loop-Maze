@@ -6,7 +6,9 @@
   "scripts": {
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "test": "playwright test"
+    "test": "playwright test",
+    "assets:prepare": "node scripts/prepare-assets.mjs",
+    "android:build": "cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -14,6 +16,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
-    "@playwright/test": "^1.56.1"
+    "@playwright/test": "^1.56.1",
+    "@capacitor/assets": "^3.0.5",
+    "sharp": "^0.33.5"
   }
 }
