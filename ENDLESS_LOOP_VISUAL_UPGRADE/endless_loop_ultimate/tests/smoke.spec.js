@@ -91,9 +91,10 @@ test('V2 store preview never charges and restore explains billing is not connect
   await page.locator('#newGameBtn').click();
   await page.locator('#storeBtn').click();
   await page.locator('[data-store-action="premium"]').click();
-  await expect(page.locator('#storeStatus')).toContainText('Google Play purchases are available in the Android app only');
+  await expect(page.locator('#storeStatus')).toContainText('Please sign in to your player account before purchasing');
+  await expect(page.locator('#accountOverlay')).toBeVisible();
   await page.locator('#restoreBtn').click();
-  await expect(page.locator('#storeStatus')).toContainText('Restore is available in the Android app only');
+  await expect(page.locator('#storeStatus')).toContainText('Sign in first to restore purchases');
   await page.locator('#closeStoreBtn').click();
   await expect(page.locator('#storeOverlay')).toBeHidden();
 });
