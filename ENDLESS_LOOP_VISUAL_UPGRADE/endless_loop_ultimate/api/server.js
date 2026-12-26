@@ -310,15 +310,23 @@ export function createApp(pool) {
       throw error;
     } finally { client.release(); }
 
-    if (!alreadyRecorded && process.env.GOOGLE_PLAY_CURRENCY) {
-      const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
-      await syncVentureOne({
-        provider: 'GOOGLE_PLAY', provider_event_id: verified.orderId || 'purchase:' + tokenHash,
-        event_type: 'google_play.purchase_verified', order_id: verified.orderId || null,
-        payment_id: verified.orderId || null, product_id: productId, amount_minor: null,
-        currency: process.env.GOOGLE_PLAY_CURRENCY.toUpperCase(), status: 'purchased',
-        occurred_at: verified.purchaseTimeMillis ? new Date(Number(verified.purchaseTimeMillis)).toISOString() : new Date().toISOString()
-      });
+    if (!alreadyRecorded) {
+      const catalogPrice = await pool.query(
+        'SELECT price_minor,currency FROM maze_products WHERE id=$1', [productId]);
+      const price = catalogPrice.rows[0];
+      if (price && price.currency) {
+        const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
+        await syncVentureOne({
+          provider: 'GOOGLE_PLAY', provider_event_id: verified.orderId || 'purchase:' + tokenHash,
+          event_type: 'google_play.purchase_verified', order_id: verified.orderId || null,
+          payment_id: verified.orderId || null, product_id: productId,
+          amount_minor: Number(price.price_minor), currency: String(price.currency).toUpperCase(),
+          status: 'purchased',
+          occurred_at: verified.purchaseTimeMillis ? new Date(Number(verified.purchaseTimeMillis)).toISOString() : new Date().toISOString()
+        });
+      } else {
+        console.warn('Venture One Google Play sync skipped: product price is missing from maze_products for', productId);
+      }
     }
     const entitlement = await pool.query(
       'SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1', [req.player.id]);
