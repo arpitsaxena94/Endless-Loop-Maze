@@ -21,7 +21,7 @@ async function syncVentureOne(event) {
   const key = process.env.VENTURE_ONE_API_KEY;
   if (!base || !key) return;
   try {
-    const response = await fetch(base.replace(/\\/+$/, '') + '/api/integrations/revenue/events', {
+    const response = await fetch(base + '/api/integrations/revenue/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Venture-Ingest-Key': key },
       body: JSON.stringify({ source_app: 'Endless Loop Maze V2', ...event }),
