@@ -10,6 +10,35 @@ export function safeEqualHex(a, b) {
 export function checkoutSignature(orderId, paymentId, secret) { return crypto.createHmac('sha256', secret).update(orderId + '|' + paymentId).digest('hex'); }
 export function webhookSignature(rawBody, secret) { return crypto.createHmac('sha256', secret).update(rawBody).digest('hex'); }
 
+async function syncVentureOne({ eventId, eventType, orderId, payment, productId }) {
+  const base = process.env.VENTURE_ONE_API_URL;
+  const key = process.env.VENTURE_ONE_API_KEY;
+  if (!base || !key) return;
+  try {
+    const response = await fetch(base.replace(/\\/+$/, '') + '/api/integrations/revenue/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Venture-Ingest-Key': key },
+      body: JSON.stringify({
+        source_app: 'Endless Loop Maze V2',
+        provider: 'RAZORPAY',
+        provider_event_id: eventId,
+        event_type: eventType,
+        order_id: orderId,
+        payment_id: payment.id,
+        product_id: productId,
+        amount_minor: payment.amount,
+        currency: payment.currency,
+        status: eventType === 'payment.refunded' ? 'refunded' : 'captured',
+        occurred_at: payment.created_at ? new Date(payment.created_at * 1000).toISOString() : new Date().toISOString()
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error('Venture One ingestion HTTP ' + response.status);
+  } catch (error) {
+    console.error('Venture One revenue sync failed:', error.message);
+  }
+}
+
 function basicAuth() {
   return 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64');
 }
@@ -74,6 +103,7 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
       }
       await client.query('COMMIT');
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+    await syncVentureOne({ eventId: paymentId, eventType: 'payment.captured', orderId, payment, productId: order.product_id });
     res.json({ ok: true, productId: order.product_id });
   }));
 
@@ -119,6 +149,7 @@ export function registerRazorpayRoutes(app, { pool, requireAuth, asyncRoute }) {
               }
             }
             await client.query('COMMIT');
+            await syncVentureOne({ eventId: payment.id, eventType: 'payment.captured', orderId: payment.order_id, payment, productId: order.product_id });
           } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
         }
       }
