@@ -7,6 +7,30 @@ const safeEqual = (a, b) => {
 };
 const hmac = (secret, value) => crypto.createHmac('sha256', secret).update(value).digest('hex');
 
+
+async function syncVentureOne({ order, payment, paymentId, source }) {
+  const base = process.env.VENTURE_ONE_API_URL;
+  const key = process.env.VENTURE_ONE_API_KEY;
+  if (!base || !key || !payment) return;
+  try {
+    const response = await fetch(base.replace(/\\/+$/, '') + '/api/integrations/revenue/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Venture-Ingest-Key': key },
+      body: JSON.stringify({
+        source_app: 'Endless Loop Maze V2', provider: 'RAZORPAY',
+        provider_event_id: paymentId, event_type: 'payment.captured',
+        order_id: order.razorpay_order_id, payment_id: paymentId,
+        product_id: order.product_id, amount_minor: payment.amount,
+        currency: payment.currency, status: 'captured',
+        occurred_at: payment.created_at ? new Date(payment.created_at * 1000).toISOString() : new Date().toISOString(),
+        source
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error('Venture One ingestion HTTP ' + response.status);
+  } catch (error) { console.error('Venture One revenue sync failed:', error.message); }
+}
+
 function razorpayConfigured() {
   return process.env.RAZORPAY_MODE === 'test' &&
     Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
@@ -42,6 +66,7 @@ async function grantPurchase(pool, orderId, paymentId, source, paymentDetails = 
        quantity=maze_player_entitlements.quantity+EXCLUDED.quantity,updated_at=NOW()`,
       [order.player_id, product]);
     await client.query('COMMIT');
+    if (paymentDetails) await syncVentureOne({ order, payment: paymentDetails, paymentId, source });
     return true;
   } catch (error) {
     await client.query('ROLLBACK');
