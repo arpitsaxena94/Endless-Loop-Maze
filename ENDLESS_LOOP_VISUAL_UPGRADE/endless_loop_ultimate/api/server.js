@@ -15,6 +15,22 @@ import { fileURLToPath } from 'node:url';
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REFRESH_DAYS = 30;
+
+async function syncVentureOne(event) {
+  const base = process.env.VENTURE_ONE_API_URL;
+  const key = process.env.VENTURE_ONE_API_KEY;
+  if (!base || !key) return;
+  try {
+    const response = await fetch(base.replace(/\\/+$/, '') + '/api/integrations/revenue/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Venture-Ingest-Key': key },
+      body: JSON.stringify({ source_app: 'Endless Loop Maze V2', ...event }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error('Venture One ingestion HTTP ' + response.status);
+  } catch (error) { console.error('Venture One revenue sync failed:', error.message); }
+}
+
 const MAX_SAVE_BYTES = 64 * 1024;
 
 export const normalizeEmail = value => String(value || '').trim().toLowerCase();
@@ -294,6 +310,16 @@ export function createApp(pool) {
       throw error;
     } finally { client.release(); }
 
+    if (!alreadyRecorded && process.env.GOOGLE_PLAY_CURRENCY) {
+      const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
+      await syncVentureOne({
+        provider: 'GOOGLE_PLAY', provider_event_id: verified.orderId || 'purchase:' + tokenHash,
+        event_type: 'google_play.purchase_verified', order_id: verified.orderId || null,
+        payment_id: verified.orderId || null, product_id: productId, amount_minor: null,
+        currency: process.env.GOOGLE_PLAY_CURRENCY.toUpperCase(), status: 'purchased',
+        occurred_at: verified.purchaseTimeMillis ? new Date(Number(verified.purchaseTimeMillis)).toISOString() : new Date().toISOString()
+      });
+    }
     const entitlement = await pool.query(
       'SELECT premium_entitled,hint_credits FROM maze_players WHERE id=$1', [req.player.id]);
     res.json({
